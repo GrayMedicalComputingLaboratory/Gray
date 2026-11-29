@@ -50,7 +50,8 @@
     <strong><img src="assets/gray-mark.png" alt="">目录</strong>
     <a href="#install">安装与约定</a>
     <a href="#config">配置与 CLI</a>
-    <a href="#experiment">ClearML Task</a>
+    <a href="#project">Project Init</a>
+    <a href="#experiment">Project Artifacts</a>
     <a href="#callbacks">Callbacks</a>
     <a href="#inference">Inference</a>
     <a href="#preprocess">Preprocess</a>
@@ -71,7 +72,7 @@
 # Local editable installation
 python -m pip install -e /path/to/Gray-main
 
-# ClearML + native nnU-Net v2
+# Optional nnU-Net v2
 python -m pip install -e "/path/to/Gray-main[train]"</pre>
       <div class="note">每个实验只维护一个 YAML；YAML 文件名就是 <code>experiment_id</code>。生成的 trial 配置只是运行快照，不是第二份人工配置。</div>
       <div class="api"><h3>类型速查 / Type guide</h3><table class="contract"><tr><th>标记</th><th>含义</th><th>典型值</th></tr><tr><td><span class="type">PathLike</span></td><td>字符串或 <code>pathlib.Path</code> 文件路径。</td><td><code>"configs/exp_00.yaml"</code></td></tr><tr><td><span class="type">Sequence[T]</span></td><td>列表、元组或其他可迭代序列；除非特别说明，不接受空序列。</td><td><code>["BCC", "Non-BCC"]</code></td></tr><tr><td><span class="type">ArrayLike</span></td><td>NumPy 数组或可转换为数组的实数序列。</td><td><code>np.ndarray</code>、<code>list[float]</code></td></tr><tr><td><span class="type">torch.Tensor</span></td><td>PyTorch 张量；TTA 保留 dtype、device 和梯度语义。</td><td><code>[C,H,W]</code> 或 <code>[C,D,H,W]</code></td></tr></table></div>
@@ -92,20 +93,27 @@ python -m gray.cli train --config configs/exp_00.yaml --override train.lr=0.0000
     </section>
 
     <section id="experiment">
-      <h2>ClearML Task</h2>
-      <p class="lead">以 ClearML Task 和 OutputModel 作为实验、配置、代码、指标与模型的唯一追溯来源。</p>
-      <div class="api green"><h3><code>gray.experiment.init_task</code></h3><p><code>init_task(config, logger=None) -&gt; clearml.Task</code></p><table class="contract"><tr><th>必填配置</th><td><code>experiment_id</code> 和 <code>tracking.project_name</code>；tags/output_uri 可选。</td></tr><tr><th>功能</th><td>调用 <code>Task.init()</code>，连接 resolved config，并在提供 <code>logger</code> 时将 ClearML tracker 绑定到 GrayLogger。</td></tr><tr><th>调用方职责</th><td>日志、scalar 和 debug sample 使用 GrayLogger；参数、产物和模型使用 <code>task.connect()</code>、<code>task.upload_artifact()</code>、<code>task.update_output_model()</code>。</td></tr><tr><th>状态</th><td>ClearML 在正常进程退出时标记完成，在未捕获异常时标记失败。被业务代码捕获并吞掉的异常必须由调用方自行设置状态。</td></tr><tr><th>不再包装</th><td>Gray 不提供 run 生命周期，不规定训练返回值、checkpoint/evaluation 结构或 metadata 策略。</td></tr></table></div>
-      <div class="api"><h3><code>gray.experiment.artifact_dir</code></h3><p><code>artifact_dir(config, stage, create=False) -&gt; Path</code></p><p>统一生成 <code>output_root / experiment_id / stage</code>；stage 必须是安全的单级目录名。</p></div>
+      <h2>Project Artifacts</h2>
+      <p class="lead">Gray provides deterministic local output paths; experiment tracking and lifecycle policy remain project-owned.</p>
+      <div class="api"><h3><code>gray.experiment.artifact_dir</code></h3><p><code>artifact_dir(config, stage, create=False) -&gt; Path</code></p><p>生成 <code>output_root / experiment_id / stage</code>；stage 必须是安全的单级目录名。路径在本地计算，需要时可创建目录。</p></div>
       <pre data-language="python">from gray import load_config
-from gray.experiment import artifact_dir, init_task
+from gray.experiment import artifact_dir
 from gray.utils.logging import get_logger
 
-config = load_config("configs/exp_001.yaml")
-logger = get_logger("training", artifact_dir(config, "train"))
-task = init_task(config, logger=logger)
-result = train(config, task)</pre>
+config = load_config("configs/experiment.yaml")
+output_dir = artifact_dir(config, "train", create=True)
+logger = get_logger("training", output_dir)
+logger.info("training started")</pre>
     </section>
 
+
+    <section id="project">
+      <h2>Project Init</h2>
+      <p class="lead">生成分类、分割或检测项目模板；项目代码和配置放在生成目录的 <code>source/</code> 下。</p>
+      <pre data-language="shell">gray init kaggle_rsna --task classification
+# Supported: classification | segmentation | detection</pre>
+      <p>目标路径必须不存在。分类以外的任务使用对应的模型、loss 和 metric 起始文件；数据集和模型实现由项目补充。</p>
+    </section>
     <section id="callbacks">
       <h2>Callbacks</h2>
       <p class="lead">训练流程中的状态型回调。回调只维护自身状态，不负责模型或 checkpoint 文件写入。</p>
@@ -130,7 +138,7 @@ for epoch in range(epochs):
 
     <section id="inference">
       <h2>Inference</h2>
-      <p class="lead">推理结果的通用后处理；不负责模型加载或前向计算。</p>
+      <p class="lead">提供预测后处理、模型集成和独立 TorchScript 图像推理。local_infer 属于项目代码；server_infer 不加载训练项目。</p>
       <div class="api green">
         <h3><code>gray.inference.Ensemble</code></h3>
         <p><code>Ensemble(*probabilities, method="mean", weights=None) -&gt; np.ndarray</code></p>
@@ -149,6 +157,7 @@ probabilities = Ensemble(
     method="weighted",
     weights=[0.6, 0.4],
 )</pre>
+      <div class="api"><h3><code>gray.inference.infer_image</code></h3><p><code>infer_image(model, image, manifest) -&gt; dict</code></p><p>按 <code>gray.server.v1</code> manifest 读取 RGB 图片和 TorchScript 分类模型，返回类别及概率。不导入训练项目；运行需要安装 <code>gray[server]</code>。</p></div>
     </section>
 
     <section id="preprocess">
@@ -197,8 +206,8 @@ runner.validate_checkpoint()</pre>
 
     <section id="utils">
       <h2>Utils</h2>
-      <div class="api"><h3><code>gray.utils.logging.get_logger</code></h3><p><code>get_logger(name: str, output_dir: Path, *, tracker=None) -&gt; GrayLogger</code></p><table class="contract"><tr><th>输入</th><td><span class="type">str</span> logger 名称；<span class="type">pathlib.Path</span> 输出目录；可选 ClearML-compatible tracker。</td></tr><tr><th>输出</th><td><span class="type">GrayLogger</span>；写入 Rich console 和 <code>output_dir/run.log</code>，不向 root logger 传播。</td></tr><tr><th>语义方法</th><td><code>success(message)</code>、<code>metric(name, value, iteration=0, title="Metrics")</code> 和 <code>debug_sample(title, series, local_path, iteration=0, max_image_history=5)</code>。</td></tr><tr><th>实验跟踪</th><td><code>init_task(config, logger=logger)</code> 自动绑定 ClearML logger；文本、scalar 和 diagnostic image 均通过 GrayLogger 上报。</td></tr><tr><th>异常</th><td>metric 名称、数值、iteration 或 title 无效时失败；debug sample 文件不存在或 tracker 不支持 <code>report_image</code> 时失败。</td></tr><tr><th>文件日志</th><td>只写纯文本，不包含 Rich 颜色或样式标签。</td></tr></table></div>
-      <div class="api"><h3><code>gray.utils.logging.GrayLogger.bind_tracker</code></h3><p><code>bind_tracker(tracker) -&gt; None</code></p><p>运行时绑定提供 <code>report_text()</code> 与 <code>report_scalar()</code> 的 tracker；ClearML Task 初始化使用该接口。</p></div>
+      <div class="api"><h3><code>gray.utils.logging.get_logger</code></h3><p><code>get_logger(name: str, output_dir: Path, *, tracker=None) -&gt; GrayLogger</code></p><table class="contract"><tr><th>输入</th><td><span class="type">str</span> logger 名称；<span class="type">pathlib.Path</span> 输出目录；可选 tracker-compatible object。</td></tr><tr><th>输出</th><td><span class="type">GrayLogger</span>；写入 Rich console 和 <code>output_dir/run.log</code>，不向 root logger 传播。</td></tr><tr><th>语义方法</th><td><code>success(message)</code>、<code>metric(name, value, iteration=0, title="Metrics")</code> 和 <code>debug_sample(title, series, local_path, iteration=0, max_image_history=5)</code>。</td></tr><tr><th>实验跟踪</th><td>可传入实现相应报告接口的 tracker，将文本、scalar 和 diagnostic image 通过 GrayLogger 上报。</td></tr><tr><th>异常</th><td>metric 名称、数值、iteration 或 title 无效时失败；debug sample 文件不存在或 tracker 不支持 <code>report_image</code> 时失败。</td></tr><tr><th>文件日志</th><td>只写纯文本，不包含 Rich 颜色或样式标签。</td></tr></table></div>
+      <div class="api"><h3><code>gray.utils.logging.GrayLogger.bind_tracker</code></h3><p><code>bind_tracker(tracker) -&gt; None</code></p><p>运行时绑定提供 <code>report_text()</code> 与 <code>report_scalar()</code> 的 tracker；项目可在运行时使用该接口绑定 tracker。</p></div>
       <pre data-language="python">from gray.utils.logging import get_logger
 
 logger = get_logger("train", output_dir)
@@ -308,8 +317,8 @@ finally:
     var sources = {
       "gray.core.config.load_config": "core/config.py#L12",
       "gray.core.config.resolve_path": "core/config.py#L59",
-      "gray.experiment.init_task": "experiment/clearml.py#L8",
       "gray.experiment.artifact_dir": "experiment/artifacts.py#L10",
+      "gray.inference.infer_image": "inference/server.py#L30",
       "gray.callbacks.EarlyStopping": "callbacks/early_stopping.py#L9",
       "gray.inference.Ensemble": "inference/ensemble.py#L11",
       "gray.inference.tta": "inference/tta.py#L10",
@@ -321,8 +330,8 @@ finally:
       "gray.nnunet.NnUNetRunner.validate_checkpoint": "nnunet/runner.py#L129",
       "gray.nnunet.dataset_dir / model_dir / nnunet_environment": "nnunet/paths.py#L24",
       "gray.nnunet.NnUNetLogReporter": "nnunet/metrics.py#L11",
-      "gray.utils.logging.get_logger": "utils/logging.py#L131",
-      "gray.utils.logging.GrayLogger.bind_tracker": "utils/logging.py#L105",
+      "gray.utils.logging.get_logger": "utils/logging.py#L305",
+      "gray.utils.logging.GrayLogger.bind_tracker": "utils/logging.py#L111",
       "gray.utils.io.write_json / read_json": "utils/io.py#L12",
       "gray.utils.hashing.sha256": "utils/hashing.py#L8"
     };

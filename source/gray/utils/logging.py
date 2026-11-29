@@ -54,7 +54,7 @@ class GrayLogger(logging.LoggerAdapter):
         Args:
             logger: Configured standard-library logger.
             extra: Optional contextual fields passed to ``LoggerAdapter``.
-            tracker: Optional object providing ClearML-compatible
+            tracker: Optional object providing tracker-compatible
                 ``report_text`` and ``report_scalar`` methods.
         """
         super().__init__(logger, extra or {})
@@ -109,7 +109,7 @@ class GrayLogger(logging.LoggerAdapter):
             handler.close()
 
     def bind_tracker(self, tracker: Any) -> None:
-        """Bind a ClearML-compatible tracker after logger construction.
+        """Bind a tracker-compatible tracker after logger construction.
 
         Args:
             tracker: Object providing ``report_text`` and ``report_scalar``.
@@ -142,8 +142,8 @@ class GrayLogger(logging.LoggerAdapter):
         Args:
             name: Non-empty metric name, for example ``validation_auc``.
             value: Finite numeric metric value.
-            iteration: Non-negative training step or epoch used by ClearML.
-            title: Non-empty ClearML chart title.
+            iteration: Non-negative training step or epoch used by an external tracker.
+            title: Non-empty tracker chart title.
 
         Returns:
             None.
@@ -190,7 +190,7 @@ class GrayLogger(logging.LoggerAdapter):
         """Report one local diagnostic image to the bound experiment tracker.
 
         The local Gray log records the uploaded path; the tracker receives the
-        image only when it implements ClearML-compatible ``report_image``.
+        image only when it implements tracker-compatible ``report_image``.
         """
         if not isinstance(title, str) or not title.strip():
             raise ValueError("debug sample title must not be empty")
@@ -268,7 +268,7 @@ def forward_standard_logger(name: str, target: GrayLogger) -> None:
     Repeated calls replace an earlier Gray forwarding handler safely.
 
     Args:
-        name: External logger namespace, for example ``clearml``.
+        name: External logger namespace, for example ``wandb`` or ``swanlab``.
         target: Configured Gray logger receiving external records.
 
     Raises:
@@ -312,7 +312,7 @@ def get_logger(name: str, output_dir: Path, *, tracker: Any = None) -> GrayLogge
     Args:
         name: Logical logger name.
         output_dir: Directory in which to create ``run.log``.
-        tracker: Optional ClearML Logger-compatible object. When provided, all
+        tracker: Optional tracker-compatible object. When provided, all
             messages are mirrored with ``report_text`` and metrics are also
             reported as scalar series.
 

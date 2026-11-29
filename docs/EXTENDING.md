@@ -1,25 +1,15 @@
 # Extending Gray
 
-Keep an implementation in its project until two independent projects share the same stable behavior.
+Keep task-specific implementation in its project until two independent projects share the same stable behavior.
 
-## Independent inference SDK
+## Project workflows
 
-`gray_sdk` provides model lifecycle and generic tensor contracts outside Core.
-See [SDK reference](https://github.com/GrayMedicalComputingLaboratory/gray_sdk/blob/main/docs/ONNX.md). Future backend adapters implement the small
-`sdk.backend.Backend` protocol (run/close/version/providers) and must be wired
-explicitly into runtime dispatch with provider and error tests. Task-specific
-pre/postprocessing and DICOM Series policy remain project-owned. New manifest
-fields require schema validation, documentation and compatibility tests; unknown
-fields currently fail. TensorRT, C ABI and license services are not implemented.
+Use `gray init <path> --task <classification|segmentation|detection>` for a starter layout. Implement dataset, model, loss, metric, and transform functions under the generated `source/` tree. Workflow entrypoints use `package.module:function` strings in a self-contained YAML; Gray passes them the resolved configuration dictionary.
 
-## Add project-specific code
+## Shared framework APIs
 
-Implement models, datasets, trainers and evaluators inside the project package. Loss functions, augmentations, preprocessing and data schemas stay with the project unless they are reused unchanged by two independent projects.
+The reusable APIs currently cover config loading and path resolution, local artifact paths, deterministic seeding and device validation, test-time augmentation, classification ensembles, DICOM processing, optional nnU-Net v2 execution, generic logging, and standalone TorchScript server inference. A new API should have focused tests, docs, and a single clear module owner.
 
-## Add detection or segmentation
+## Project-owned policies
 
-Do not create empty framework task packages. Promote a tested cross-project abstraction to Gray only after two independent projects share the same stable contract.
-
-## Add medical imaging
-
-DICOM/NIfTI/WSI/3D adapters should live in a dedicated plugin. Do not place task-specific masks, patient-level split policies, or domain preprocessing rules in `gray.core`.
+Do not put dataset-specific CSV formats, patient-level splitting, task-specific losses/metrics, augmentation, clinical thresholds, DICOM Series selection, or deployment policy in Gray Core. Keep those in the project or a dedicated plugin.

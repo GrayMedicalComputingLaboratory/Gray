@@ -1,65 +1,30 @@
 # Gray Architecture
 
-Gray is a shared foundation, not a repository for project-specific algorithms.
-Every source file has one owner and one responsibility.
+Gray is a reusable computer-vision framework. It owns stable infrastructure helpers and project scaffolding; each consuming project owns its dataset schema, model, task-specific loss and metrics, transforms, and training details.
 
-The separately built `gray_sdk` package in the sibling `gray_sdk` project owns local ONNX inference sessions, strict model
-manifests, decoded-array contracts and the `gray` CLI. It does not move
-inference into Gray Core or change the project-owned training APIs. See
-[SDK API and contracts](https://github.com/GrayMedicalComputingLaboratory/gray_sdk/blob/main/docs/ONNX.md). `sdk/backend.py` owns engine integration;
-`manifest.py` owns schema validation; `types.py` owns input/output structures;
-`preprocess.py` owns explicit tensor preparation; `runtime.py` owns lifecycle and
-provenance; `cli.py` owns command IO; `exceptions.py` owns SDK error categories.
+| Location | Responsibility |
+| --- | --- |
+| `source/gray/cli.py` | Dispatch workflow stages, initialize projects, and run independent server inference. |
+| `source/gray/project_init.py` | Generate the editable task-specific project scaffold without overwriting existing paths. |
+| `source/gray/core/config.py` | Load one self-contained YAML, derive `experiment_id` from its filename, and resolve paths relative to it. |
+| `source/gray/experiment/artifacts.py` | Create deterministic local artifact paths by experiment and stage. |
+| `source/gray/runtime/` | Validate CPU/CUDA devices and seed Python, NumPy, and PyTorch. |
+| `source/gray/inference/` | Provide test-time augmentation, classification ensembles, and independent TorchScript image inference. |
+| `source/gray/dicom/` | Provide stateless pydicom decoding and NumPy volume operations. Series discovery and selection remain project-owned. |
+| `source/gray/nnunet/` | Integrate nnU-Net v2 execution, paths, and log reporting. |
+| `source/gray/utils/logging.py` | Write Rich console and file logs with an optional generic tracker protocol. |
+| `source/gray/templates/source_project/` | Supply the `gray init` project scaffold; generated code and config are under `source/`. |
 
-| Location | Responsibility | Must not contain |
-| --- | --- | --- |
-| `source/gray/cli.py` | Parse a command, load configuration, dispatch one configured project stage, save its returned summary. | Model, dataset, loss, metric formulas, training loops. |
-| `source/gray/core/config.py` | One-file Hydra composition, configuration identity and portable path resolution. | Artifact policy, config-group composition or training logic. |
-| `source/gray/callbacks/early_stopping.py` | Framework-independent metric-based early stopping state. | Model calls, checkpoint writing or training-loop ownership. |
-| `source/gray/inference/ensemble.py` | One-call equal or weighted averaging of classification probabilities. | Model loading, forward passes, logits conversion or threshold policy. |
-| `source/gray/inference/tta.py` | Selected in-plane inference-time flip and Rotate90 variants. | Model calls, prediction aggregation or training augmentation. |
-| `source/gray/preprocess/remove_background.py` | Crop margins matching one or more background colors from selected NumPy image axes. | Dataset policy, image decoding or clinical intensity normalization. |
-| `source/gray/experiment/artifacts.py` | Deterministic local artifact directories by experiment and stage. | File schemas, artifact uploads or training logic. |
-| `source/gray/experiment/clearml.py` | Map resolved Gray config into native ClearML Task initialization. | Lifecycle status, logging, metrics, artifacts, models, metadata policy, training loops, promotion or deployment. |
-| `source/gray/runtime/device.py` | Explicit CPU/CUDA device validation. | Seeding, model execution or CUDA memory policy. |
-| `source/gray/runtime/reproducibility.py` | Process, DataLoader worker and PyTorch generator reproducibility controls. | Data loading policy, logging or artifact IO. |
-| `source/gray/utils/logging.py` | Semantic terminal/file logging with an optional remote logger bridge. | Experiment lifecycle, metric aggregation or tracking SDK initialization. |
-| `source/gray/utils/io.py` | Small UTF-8 JSON artifact writes. | Project result schemas or data loading. |
-| `source/gray/utils/hashing.py` | Streaming file SHA-256 calculation. | Model identity, artifact policy or experiment metadata. |
-| `source/gray/dicom/<operation>.py` | Stateless pydicom decoding and NumPy processing: rescale slope/intercept, modality LUT, window/level, polarity and spacing-aware resampling. | Custom image containers, patient metadata policy, Series discovery/selection, UID generation or clinical labels. |
+## Workflow boundary
 
-## Project Boundary
+A project may declare `train`, `validate`, `analyze`, `predict`, or `local_infer` entrypoints as `package.module:function` in its YAML. Gray calls the function with the resolved config dictionary. If the function returns a dictionary, Gray writes it to `<output_root>/<experiment_id>/<stage>/summary.json`.
 
-Each consuming project owns its `datasets`, `models`, `training`, `evaluation`,
-`preprocess`, `inference`, and `web` packages. It exposes only explicit stage
-functions through its experiment configuration:
+The config filename is the experiment identity. Configs are self-contained: Hydra `defaults` and config groups are not supported. Relative paths are resolved from the YAML's directory, not from the current working directory.
 
-```yaml
-project:
-  entrypoints:
-    train: my_project.training:train
-    validate: my_project.validation:validate
-    analyze: my_project.analysis:analyze
-```
+## Inference boundary
 
-Gray calls the configured function with the resolved configuration. A stage
-returns a dictionary; Gray writes that dictionary to the corresponding
-artifact directory. The project remains responsible for the contents and
-clinical meaning of the result.
+`local_infer` belongs to the project and may import project code. The generated project's `server_infer.py` is a standalone TorchScript runner. Gray's `gray server_infer` command separately loads only a TorchScript image model, a `gray.server.v1` manifest, and the input image; it does not load a training project.
 
-Public imports follow their domain ownership: experiment lifecycle and artifacts
-come from `gray.experiment`, inference transforms from `gray.inference`, and
-device/reproducibility controls from `gray.runtime`.
+## Promotion rule
 
-## Promotion Rule
-
-Do not add a helper to Gray because one project happens to need it. Keep it in
-the project until a second independent project uses the same behavior without
-task-specific conditions. Then add a small documented API, unit tests, and a
-clear owner here.
-
-## Inference ownership
-
-`local_infer` is project-owned. Gray resolves its configured entrypoint and passes the resolved project configuration to the project function. This path may import project datasets, models, preprocessing and postprocessing code.
-
-`server_infer` is deployment-owned. Gray loads only a TorchScript model and a `gray.server.v1` manifest. It does not resolve a project entrypoint or import the training project. The manifest records the input image contract and classification output shape.
+Keep project-specific logic in its project. Promote a helper into Gray only after two independent projects need the same stable behavior, with tests and a documented owner.
