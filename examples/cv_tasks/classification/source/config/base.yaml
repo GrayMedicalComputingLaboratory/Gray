@@ -1,0 +1,72 @@
+task: classification
+metric: [Accuracy]  # case-insensitive; use a list to enable multiple metrics
+
+experiment:
+  name: default  # run directory prefix; each training run adds a timestamp
+  output_dir: ../outputs
+
+data:
+  csv: ../data/annotations.csv
+  folds: 5
+  fold_csv_pattern: ../data/folds/folds.csv  # one assignment CSV; fold values start at 1
+  fold_column: fold
+  id_column: patient_id
+  splitter: groupkfold  # groupkfold | sgkf
+  stratify_column: null  # required only for sgkf
+  loader:
+    batch_size: 32
+    num_workers: 0
+    pin_memory: true
+
+oof:
+  plot: false  # classification evaluation plots
+  html: false  # interactive ErrorCaseGallery HTML
+  high_confidence: 0.9
+  low_confidence: 0.5
+  class_names: null
+
+model:
+  name: replace_me
+
+training:
+  seed: 42
+  epochs: 10
+  device: cuda
+  checkpoint_name: best.pt
+  save_policy: best  # best | every | best_and_final
+  amp: false  # true | false
+  learning_rate: 0.001
+  auto_oof: false  # run OOF inference after all folds finish
+  early_stopping:
+    enabled: false
+    patience: 5
+    monitor: null  # null selects the first configured metric, then loss
+    mode: null  # null selects min for loss, max for other metrics
+    min_delta: 0.0
+  swa:
+    enabled: false
+    start_epoch: 5
+    learning_rate: 0.0001
+    anneal_epochs: 5
+  ema:
+    enabled: false
+    decay: 0.999
+
+optimizer:
+  name: adamw  # adam | adamw | sgd | rmsprop | adagrad | lion
+  weight_decay: 0.0001
+
+scheduler:
+  name: cosine  # cosine | step | none
+  warmup_epochs: 1
+
+loss:
+  name: cross_entropy  # cross_entropy | ce | bce | bce_with_logits
+
+logging:
+  wandb:
+    enabled: false
+    project: classification
+  swanlab:
+    enabled: false
+    project: classification

@@ -25,7 +25,7 @@ python -m pip install "gray[nnunet]"  # nnU-Net integration
 gray init kaggle_rsna --task classification
 ```
 
-Supported tasks are `classification`, `segmentation`, and `detection`. The command creates a project directory whose code and config live directly under `source/`. It refuses to overwrite an existing path. The generated starter leaves dataset/model-specific functions for the project author to implement.
+Supported tasks are `classification`, `segmentation`, and `detection`. The command creates a project directory whose code and config live directly under `source/`. It refuses to overwrite an existing path. The generated starter leaves dataset/model-specific functions for the project author to implement. The scaffold includes optional early stopping, checkpoint saving, PyTorch SWA and EMA averaging in `source/utils/callback.py`, and OOF validation/export in `source/validation/oof.py`. Metric selection is configured by one or more case-insensitive names in `source/config/base.yaml`; SWA and EMA cannot be enabled together.
 
 ```text
 kaggle_rsna/
@@ -37,11 +37,15 @@ kaggle_rsna/
     ├── metric/
     ├── model/
     ├── transform/
+    ├── validation/
     ├── utils/
+    ├── gen_folds.py
     ├── local_infer.py
     ├── server_infer.py
     └── train.py
 ```
+
+Set `data.csv`, `data.id_column`, `data.folds`, and `data.splitter` in `source/config/base.yaml`, then create one fold-assignment CSV with `python gen_folds.py --config config/base.yaml`. Each sample row receives a 1-based `fold` value. Choose `groupkfold` or `sgkf` (which also requires `data.stratify_column`). Train every fold with `python train.py --config config/base.yaml`, or one fold/GPU with `--fold 1 --device 0` (`--devide` is also accepted).
 
 Install the generated project's dependencies and start training from `source/`:
 

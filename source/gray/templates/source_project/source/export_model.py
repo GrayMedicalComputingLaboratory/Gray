@@ -40,8 +40,9 @@ def export_model(config: dict) -> dict:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", default="config/base.yaml")
+    parser.add_argument("--fold", type=int, default=1)
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO)
-    logging.getLogger(__name__).info(
-        "result=%s", export_model(load_config(args.config))
-    )
+    config = load_config(args.config)
+    config["_fold"] = args.fold
+    logging.getLogger(__name__).info("result=%s", export_model(config))

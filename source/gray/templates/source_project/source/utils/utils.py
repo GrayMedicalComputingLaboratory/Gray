@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import random
+import shutil
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -48,28 +50,55 @@ def seed_everything(seed: int) -> None:
         torch.cuda.manual_seed_all(seed)
 
 
-def output_dir(config: dict[str, Any], stage: str) -> Path:
-    """Return the artifact directory for one training stage."""
+def create_run_dir(config: dict[str, Any]) -> Path:
+    """Create a unique timestamped run directory and copy the source config."""
     experiment = config["experiment"]
-    return resolve_path(config, experiment["output_dir"]) / experiment["name"] / stage
+    root = resolve_path(config, experiment["output_dir"])
+    prefix = str(experiment.get("name", "default")).strip() or "default"
+    root.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    candidate = root / f"{prefix}_{stamp}"
+    suffix = 1
+    while candidate.exists():
+        candidate = root / f"{prefix}_{stamp}_{suffix:02d}"
+        suffix += 1
+    candidate.mkdir(parents=True)
+    config["_run_dir"] = str(candidate.resolve())
+    source_config = config.get("_config_path")
+    if source_config and Path(source_config).is_file():
+        shutil.copy2(source_config, candidate / "config.yaml")
+    else:
+        import yaml
+        visible_config = {key: value for key, value in config.items() if not key.startswith("_")}
+        (candidate / "config.yaml").write_text(
+            yaml.safe_dump(visible_config, sort_keys=False, allow_unicode=True), encoding="utf-8"
+        )
+    return candidate
+
+
+def _latest_run_dir(config: dict[str, Any]) -> Path:
+    """Resolve the most recently created run matching the configured experiment."""
+    experiment = config["experiment"]
+    root = resolve_path(config, experiment["output_dir"])
+    prefix = str(experiment.get("name", "default")).strip() or "default"
+    matches = [path for path in root.glob(f"{prefix}_*") if path.is_dir()] if root.exists() else []
+    if not matches:
+        return root / prefix
+    return max(matches, key=lambda path: (path.stat().st_mtime_ns, path.name))
+
+
+def output_dir(config: dict[str, Any], stage: str) -> Path:
+    """Return an artifact directory within the active or latest timestamped run."""
+    run_dir = Path(config["_run_dir"]) if config.get("_run_dir") else _latest_run_dir(config)
+    return run_dir / stage
 
 
 def checkpoint_path(config: dict[str, Any]) -> Path:
     """Return the configured best-checkpoint path."""
-    return output_dir(config, "train") / config["training"].get(
-        "checkpoint_name", "best.pt"
-    )
-
-
-def save_checkpoint(
-    path: Path, model: torch.nn.Module, config: dict[str, Any], **state: Any
-) -> None:
-    """Save model weights and training state."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    torch.save(
-        {"model": model.state_dict(), "model_config": config.get("model", {}), **state},
-        path,
-    )
+    directory = output_dir(config, "train")
+    if "_fold" in config:
+        directory = directory / f"fold_{int(config['_fold'])}"
+    return directory / config["training"].get("checkpoint_name", "best.pt")
 
 
 def load_checkpoint(

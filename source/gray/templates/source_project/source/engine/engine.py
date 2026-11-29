@@ -20,8 +20,9 @@ def train_one_epoch(
     device: torch.device,
     config: dict[str, Any],
     epoch: int = 0,
+    ema_callback=None,
 ) -> dict[str, float]:
-    """Run one training epoch with optional AMP and colored tqdm metrics."""
+    """Run one training epoch with optional AMP, EMA and colored metrics."""
     model.train()
     amp_enabled = bool(config["training"].get("amp", False)) and device.type == "cuda"
     scaler = torch.amp.GradScaler("cuda", enabled=amp_enabled)
@@ -42,6 +43,8 @@ def train_one_epoch(
         else:
             loss.backward()
             optimizer.step()
+        if ema_callback is not None:
+            ema_callback.update(model)
         batch_size = len(images)
         samples += batch_size
         totals["loss"] = totals.get("loss", 0.0) + float(loss.detach()) * batch_size

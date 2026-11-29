@@ -13,8 +13,10 @@ def main() -> None:
     """Load the project model and run project-specific local inference."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", default="config/base.yaml")
+    parser.add_argument("--fold", type=int, default=1)
     args = parser.parse_args()
     config = load_config(args.config)
+    config["_fold"] = args.fold
     device = resolve_device(config["training"].get("device", "cpu"))
     model = build_model(config).to(device)
     load_checkpoint(checkpoint_path(config), model, config, device).eval()

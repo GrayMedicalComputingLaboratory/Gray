@@ -64,22 +64,64 @@ def build_loss(config: dict[str, Any]):
         return torch.nn.BCEWithLogitsLoss()
     raise ValueError(f"unsupported classification loss: {name}")
 ''',
-            "metric/metric.py": '''"""Classification metric entrypoint."""
+            "metric/metric.py": '''"""Classification metrics selected through TorchMetrics."""
 from __future__ import annotations
 
 from typing import Any
 
-from sklearn.metrics import accuracy_score
+import torch
+from torchmetrics.classification import (
+    Accuracy,
+    AveragePrecision,
+    F1Score,
+    Precision,
+    Recall,
+    AUROC,
+)
+
+
+_METRICS = {
+    "accuracy": Accuracy,
+    "precision": Precision,
+    "recall": Recall,
+    "f1": F1Score,
+    "f1_score": F1Score,
+    "roc_auc": AUROC,
+    "auc": AUROC,
+    "average_precision": AveragePrecision,
+    "ap": AveragePrecision,
+}
 
 
 def build_metrics(config: dict[str, Any]):
-    """Build the classification accuracy metric."""
+    """Build selected TorchMetrics classification metrics, ignoring case."""
+    selected = config.get("metric", ["accuracy"])
+    selected = [selected] if isinstance(selected, str) else list(selected)
+    names = [str(name).strip().lower() for name in selected]
+    unknown = sorted(set(names) - _METRICS.keys())
+    if unknown:
+        raise ValueError(f"unsupported classification metrics: {unknown}")
+    names = list(dict.fromkeys(names))
+
     def metric_fn(outputs, targets) -> dict[str, float]:
-        """Calculate the configured task metric for one batch."""
-        """Calculate classification accuracy for one batch."""
-        predictions = outputs.argmax(dim=1).detach().cpu().numpy()
-        labels = targets.detach().cpu().numpy()
-        return {"accuracy": float(accuracy_score(labels, predictions))}
+        """Calculate each selected classification metric for one batch."""
+        classes = outputs.shape[1]
+        task = "binary" if classes <= 2 else "multiclass"
+        labels = targets.reshape(-1).long()
+        if classes == 1:
+            scores = outputs.reshape(-1).sigmoid()
+        elif classes == 2:
+            scores = outputs.softmax(dim=1)[:, 1]
+        else:
+            scores = outputs
+        result = {}
+        for name in names:
+            kwargs = {"task": task}
+            if task == "multiclass":
+                kwargs.update(num_classes=classes, average="weighted")
+            metric = _METRICS[name](**kwargs).to(outputs.device)
+            result[name.removesuffix("_score")] = float(metric(scores, labels).item())
+        return result
 
     return metric_fn
 ''',
@@ -112,24 +154,55 @@ def build_loss(config: dict[str, Any]):
     """Build the configured segmentation loss."""
     return DiceLoss(sigmoid=True)
 ''',
-            "metric/metric.py": '''"""Segmentation metric entrypoint."""
+            "metric/metric.py": '''"""Segmentation metrics selected through TorchMetrics."""
 from __future__ import annotations
 
 from typing import Any
 
 import torch
-from monai.metrics import DiceMetric
+from torchmetrics.classification import F1Score, JaccardIndex, Precision, Recall
+
+
+_METRICS = {
+    "dice": F1Score,
+    "f1": F1Score,
+    "iou": JaccardIndex,
+    "jaccard": JaccardIndex,
+    "precision": Precision,
+    "recall": Recall,
+}
 
 
 def build_metrics(config: dict[str, Any]):
-    """Build the MONAI Dice metric."""
-    metric = DiceMetric(include_background=True, reduction="mean")
+    """Build selected TorchMetrics segmentation metrics, ignoring case."""
+    selected = config.get("metric", ["dice"])
+    selected = [selected] if isinstance(selected, str) else list(selected)
+    names = [str(name).strip().lower() for name in selected]
+    unknown = sorted(set(names) - _METRICS.keys())
+    if unknown:
+        raise ValueError(f"unsupported segmentation metrics: {unknown}")
+    names = list(dict.fromkeys(names))
 
     def metric_fn(outputs, targets) -> dict[str, float]:
-        """Calculate Dice for one segmentation batch."""
-        predictions = (torch.sigmoid(outputs) > 0.5).float()
-        score = metric(predictions, targets.float())
-        return {"dice": float(score.mean().item())}
+        """Calculate each selected segmentation metric for one batch."""
+        classes = outputs.shape[1]
+        task = "binary" if classes == 1 else "multiclass"
+        if classes == 1:
+            scores = outputs.squeeze(1).sigmoid()
+            labels = targets.squeeze(1) if targets.ndim == outputs.ndim else targets
+            labels = labels.long()
+        else:
+            scores = outputs
+            labels = targets.argmax(1) if targets.ndim == outputs.ndim else targets
+            labels = labels.long()
+        result = {}
+        for name in names:
+            kwargs = {"task": task}
+            if task == "multiclass":
+                kwargs.update(num_classes=classes, average="macro")
+            metric = _METRICS[name](**kwargs).to(outputs.device)
+            result[name] = float(metric(scores, labels).item())
+        return result
 
     return metric_fn
 ''',
@@ -166,7 +239,7 @@ def build_loss(config: dict[str, Any]):
 
     return loss_fn
 ''',
-            "metric/metric.py": '''"""Detection metric entrypoint."""
+            "metric/metric.py": '''"""Detection metrics selected through TorchMetrics."""
 from __future__ import annotations
 
 from typing import Any
@@ -174,16 +247,26 @@ from typing import Any
 from torchmetrics.detection import MeanAveragePrecision
 
 
+_METRICS = {"map": "map", "map_50": "map_50", "map_75": "map_75", "mar_100": "mar_100"}
+
+
 def build_metrics(config: dict[str, Any]):
-    """Build the TorchMetrics mean average precision metric."""
+    """Build selected TorchMetrics detection metrics, ignoring case."""
+    selected = config.get("metric", ["map"])
+    selected = [selected] if isinstance(selected, str) else list(selected)
+    names = [str(name).strip().lower() for name in selected]
+    unknown = sorted(set(names) - _METRICS.keys())
+    if unknown:
+        raise ValueError(f"unsupported detection metrics: {unknown}")
+    names = list(dict.fromkeys(names))
     metric = MeanAveragePrecision()
 
     def metric_fn(outputs, targets) -> dict[str, float]:
-        """Calculate detection mAP for one batch."""
+        """Calculate the selected detection metric values for one batch."""
         metric.update(outputs, targets)
-        result = metric.compute()
+        values = metric.compute()
         metric.reset()
-        return {"map": float(result["map"].item())}
+        return {name: float(values[name].item()) for name in names}
 
     return metric_fn
 ''',
@@ -205,6 +288,7 @@ def create_project(path: str | Path, *, task: str = "classification") -> Path:
         "PROJECT_NAME": project_name,
         "PACKAGE_NAME": normalize_package_name(project_name),
         "TASK": task,
+        "DEFAULT_METRIC": {"classification": "Accuracy", "segmentation": "Dice", "detection": "mAP"}[task],
     }
     templates = Path(__file__).parent / "templates" / "source_project"
     for source in templates.rglob("*"):
