@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import importlib
+import json
 import sys
 from collections.abc import Callable, Mapping
 from importlib.metadata import entry_points
@@ -15,6 +16,8 @@ from rich.pretty import Pretty
 
 from gray.core.config import load_config
 from gray.experiment import artifact_dir
+from gray.inference.server import infer_image
+from gray.project_init import create_project
 from gray.utils.io import write_json
 
 
@@ -53,7 +56,7 @@ def _load_entrypoint(
     return function
 
 
-_WORKFLOW_COMMANDS = ("train", "validate", "analyze")
+_WORKFLOW_COMMANDS = ("train", "validate", "analyze", "predict", "local_infer")
 _SDK_COMMANDS = {
     "infer": "Run model inference",
     "info": "Show model information",
@@ -68,6 +71,10 @@ def main(argv: list[str] | None = None) -> int | None:
     """Run a Gray workflow or an installed SDK command."""
     arguments = list(sys.argv[1:] if argv is None else argv)
     command = arguments[0] if arguments else ""
+    if command == "init":
+        return _run_init(arguments)
+    if command == "server_infer":
+        return _run_server_infer(arguments)
     if command in _WORKFLOW_COMMANDS:
         return _run_workflow(arguments)
 
@@ -76,10 +83,14 @@ def main(argv: list[str] | None = None) -> int | None:
         prog="gray", description="Gray workflows and SDK commands."
     )
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("init", help="Generate a starter Gray project")
+    commands.add_parser(
+        "server_infer", help="Run an exported model without project code"
+    )
     for name in _WORKFLOW_COMMANDS:
         commands.add_parser(name, help=f"Run the configured {name} stage")
     installed = {extension.name for extension in extensions}
-    installed.difference_update(_WORKFLOW_COMMANDS)
+    installed.difference_update((*_WORKFLOW_COMMANDS, "init", "server_infer"))
     for name in sorted(installed):
         description = (
             "Analyze skin images (Skin AI SDK)"
@@ -105,6 +116,41 @@ def main(argv: list[str] | None = None) -> int | None:
         return _run_workflow(arguments)
     parser.parse_args(arguments)
     return None
+
+
+def _run_server_infer(argv: list[str]) -> int:
+    """Run an exported model without loading a project entrypoint."""
+    parser = argparse.ArgumentParser(prog="gray server_infer")
+    parser.add_argument("--model", required=True)
+    parser.add_argument("--input", required=True)
+    parser.add_argument("--manifest", required=True)
+    parser.add_argument("--output")
+    args = parser.parse_args(argv[1:])
+    result = infer_image(args.model, args.input, args.manifest)
+    if args.output:
+        write_json(args.output, result)
+    else:
+        print(json.dumps(result, indent=2, ensure_ascii=False))
+    return 0
+
+
+def _run_init(argv: list[str]) -> int:
+    """Generate a new project from a built-in Gray template."""
+    parser = argparse.ArgumentParser(prog="gray init")
+    parser.add_argument("path", help="directory to create")
+    parser.add_argument(
+        "--task",
+        choices=("classification", "segmentation", "detection"),
+        default="classification",
+        help="starter task template",
+    )
+    args = parser.parse_args(argv[1:])
+    target = create_project(args.path, task=args.task)
+    Console().print(f"[bold green]Created Gray project[/] at {target}")
+    Console().print(
+        f"Install dependencies with: python -m pip install -r {target / 'source' / 'requirements.txt'}"
+    )
+    return 0
 
 
 def _run_workflow(argv: list[str]) -> None:

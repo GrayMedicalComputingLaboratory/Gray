@@ -57,3 +57,9 @@ Do not add a helper to Gray because one project happens to need it. Keep it in
 the project until a second independent project uses the same behavior without
 task-specific conditions. Then add a small documented API, unit tests, and a
 clear owner here.
+
+## Inference ownership
+
+`local_infer` is project-owned. Gray resolves its configured entrypoint and passes the resolved project configuration to the project function. This path may import project datasets, models, preprocessing and postprocessing code.
+
+`server_infer` is deployment-owned. Gray loads only a TorchScript model and a `gray.server.v1` manifest. It does not resolve a project entrypoint or import the training project. The manifest records the input image contract and classification output shape.

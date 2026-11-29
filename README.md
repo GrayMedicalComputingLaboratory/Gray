@@ -234,3 +234,38 @@ The `gray.dicom` module uses pydicom for decoding and NumPy/SciPy for volume pro
 ## Boundaries
 
 Gray intentionally does not prescribe a universal image CSV, model base class, loss, Web UI, inference service, 3D loader or patient-metadata policy. Promote code into Gray only after at least two independent projects need the same stable behavior.
+
+生成一个可编辑的 PyTorch 图像分类项目：
+
+```bash
+gray init my_classification_project
+cd my_classification_project
+python -m pip install -e .
+```
+
+生成的项目只包含 `source` 目录。配置位于 `source/config`，训练、local_infer、server_infer 和任务函数也都位于 `source`。生成器默认不会覆盖已有路径。
+
+## 推理入口
+
+Gray 将推理分成两个明确的生命周期。
+
+- `local_infer` 通过配置中的项目入口调用 Python 函数，适合 Kaggle、本地调试、批量预测和需要访问项目代码的场景。
+- `server_infer` 只读取导出的 TorchScript 模型、`gray.server.v1` manifest 和输入图片，不加载训练项目、项目配置或项目入口，适合独立部署环境。
+
+导出独立模型：
+
+```bash
+python scripts/export_model.py --config configs/base.yaml
+```
+
+独立运行服务推理：
+
+```bash
+gray server_infer \
+  --model outputs/server_model/model.ts \
+  --manifest outputs/server_model/manifest.json \
+  --input data/example.jpg
+```
+
+也可以直接运行生成项目中的 `scripts/server_infer.py`。部署环境只需要 Gray 的 server inference 依赖、TorchScript 模型和 manifest。
+

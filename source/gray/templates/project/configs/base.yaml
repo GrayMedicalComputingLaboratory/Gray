@@ -1,0 +1,33 @@
+project:
+  output_root: ../outputs
+  entrypoints:
+    train: {{PACKAGE_NAME}}.training:train
+    validate: {{PACKAGE_NAME}}.evaluation:validate
+    local_infer: {{PACKAGE_NAME}}.inference:local_infer
+    predict: {{PACKAGE_NAME}}.inference:local_infer
+
+data:
+  train_csv: ../data/train.csv
+  predict_csv: ../data/test.csv
+  image_root: ../data
+  image_column: image_path
+  target_column: label
+  validation_size: 0.2
+  num_workers: 0
+
+model:
+  name: simple_cnn
+  num_classes: 2
+  image_size: 32
+
+train:
+  seed: 42
+  epochs: 5
+  batch_size: 32
+  learning_rate: 0.001
+  device: cpu
+  checkpoint_name: best.pt
+  server_model_dir: ../outputs/server_model
+
+
+
