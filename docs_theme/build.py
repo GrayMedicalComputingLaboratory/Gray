@@ -192,12 +192,6 @@ def catalog():
     for key, module in modules.items():
         names, definitions = exports(key)
         entries = module["entries"]
-        if key == "inference":
-            # The inference namespace also exposes two I/O loaders.
-            _, io_defs = exports("io")
-            for name in ("load_checkpoint", "load_weights"):
-                entries[name] = modules["io"]["entries"][name].copy()
-                definitions[name] = io_defs[name]
         if set(names) != entries.keys():
             raise PluginError(f"Check translations for {key}: {set(names) ^ entries.keys()}")
         for name, entry in entries.items():

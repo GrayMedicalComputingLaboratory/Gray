@@ -2,45 +2,22 @@ EarlyStopping.patience|允许连续无改善的次数。设为 0 时，首次无
 EarlyStopping.mode|损失等越小越好的指标用 min，准确率等越大越好的指标用 max。|Use min for lower-is-better metrics such as loss, or max for higher-is-better metrics such as accuracy.
 EarlyStopping.min_delta|指标改善幅度必须严格超过此非负阈值才会重置计数。|Improvement must exceed this nonnegative absolute threshold to reset the counter.
 EarlyStopping.step.value ModelCheckpoint.step.value|本次验证的指标值，必须为有限数。|Finite metric value from the current validation check.
-EarlyStopping.load_state_dict.state ModelCheckpoint.load_state_dict.state _AverageCallback.load_state_dict.state TensorAverage.load_state_dict.state|由相同配置的实例通过 state_dict() 导出的状态。|State returned by state_dict() from an instance with matching settings.
+EarlyStopping.load_state_dict.state ModelCheckpoint.load_state_dict.state|由相同配置的实例通过 state_dict() 导出的状态。|State returned by state_dict() from an instance with matching settings.
 ModelCheckpoint.directory|保存 step-{步数}.pt 文件的目录。|Directory for checkpoint files named step-{step}.pt.
 ModelCheckpoint.mode|min 保留最低分，max 保留最高分，last 按步数保留最新记录。|Keep the lowest scores with min, the highest with max, or the latest steps with last.
 ModelCheckpoint.k|最多保留的检查点数量，至少为 1。|Maximum number of checkpoints to keep, at least one.
-ModelCheckpoint.writer OnExceptionCheckpoint.writer|保存函数，调用方式为 writer(path, state, step=step)。|Save function called as writer(path, state, step=step).
+ModelCheckpoint.writer OnExceptionCheckpoint.writer|必填保存函数，按 writer(path, state, step=step) 调用，需确保父目录存在。|Required function called as writer(path, state, step=step). Ensure the parent directory exists.
 ModelCheckpoint.step.step|非负训练步编号，不能与已保留的检查点重复。|Nonnegative training step distinct from the retained steps.
 ModelCheckpoint.step.state OnExceptionCheckpoint.capture.state|无参函数，仅在需要保存时调用，返回训练状态字典。|Zero-argument function returning the training state dictionary only when a save is needed.
 OnExceptionCheckpoint.path|发生异常时写入的检查点文件路径。|Checkpoint file to write if an exception occurs.
 OnExceptionCheckpoint.capture.step|随异常检查点一起保存的训练步编号。|Training step to store with the exception checkpoint.
-Callback.on_start.event Callback.on_batch_end.event Callback.on_update.event Callback.on_validation_end.event Callback.on_epoch_end.event Callback.on_exception.event Callback.on_end.event|调用方通过 emit 传入的事件字段，例如 step 或 metrics，字段名由训练循环约定。|Event fields passed through emit, such as step or metrics. The training loop defines the keys.
-CallbackManager.add.name|回调的唯一非空名称，也用作保存和恢复状态的键。|Unique nonempty callback name used as its state key.
-CallbackManager.add.callback|实现 on_* 方法的对象，指定 event 时需实现 step 方法。|Object implementing on_* hooks, or a step method when event is specified.
-CallbackManager.add.priority|值越大越先执行。省略时使用回调的 priority 属性，缺省为 0。|Higher values run first. Falls back to the callback’s priority attribute or zero.
-CallbackManager.add.event|将 step 绑定到指定的 on_* 事件。留空时按同名方法分发。|Bind step to one on_* event. Omit to dispatch by hook name.
-CallbackManager.emit.event|触发的事件名，例如 on_batch_end。|Name of the event to dispatch, such as on_batch_end.
-CallbackManager.emit.kwargs|转交给每个匹配方法的关键字参数，名称需与方法签名一致。|Keyword arguments passed to every matching hook. Keys must match their signatures.
-CallbackManager.load_state_dict.state|按回调名索引的状态字典，键须与已注册的有状态回调一致。|State by callback name, with keys matching all registered stateful callbacks.
-BatchSizeFinder.find.trial|接收批大小并返回是否可运行的函数。二分搜索假设更小的批次也能运行。|Probe returning whether a batch size fits. Binary search assumes smaller sizes also fit.
-BatchSizeFinder.find.low|搜索下限，包含该值且至少为 1。|Smallest batch size to try, at least one.
-BatchSizeFinder.find.high|搜索上限，包含该值且不得小于 low。|Largest batch size to try, at least low.
 CSVLogger.path|记录步数和指标的 CSV 文件路径。|CSV file for training steps and metrics.
 CSVLogger.log.step SwanLabLogger.log.step TensorBoardLogger.log.step WandBLogger.log.step|本组指标对应的全局步数，用于对齐日志。|Global step used to align this set of metrics across logs.
 CSVLogger.log.values SwanLabLogger.log.values TensorBoardLogger.log.values WandBLogger.log.values|指标名到标量值的映射，例如 {'loss': 0.21}。|Scalar values keyed by metric name, for example {'loss': 0.21}.
-DeviceStatsMonitor.device memory_stats.device|查询内存用量的设备，例如 cpu 或 cuda:0。|Device to query for memory usage, such as cpu or cuda:0.
-DeviceStatsMonitor.every|采样间隔，至少为 1。只在步数为该值的整数倍时采样。|Positive sampling interval. Samples are taken at multiples of this step count.
-DeviceStatsMonitor.step.index ProfilerCallback.step.index|用于判断是否采样的当前步编号。|Current step index used to decide when to collect measurements.
-GradientAccumulationScheduler.schedule|起始步到累积批次数的映射，必须含第 0 步，批次数至少为 1。|Map each starting step to a positive accumulation count. Include step zero.
-GradientAccumulationScheduler.step.window_start|当前累积窗口的起始步，按不超过该步的最近配置取值。|First step of the accumulation window. Uses the latest schedule entry at or before it.
-GradientMonitor.step.named gradient_norms.named|参数名与参数张量的配对序列，例如 model.named_parameters()。从张量的 .grad 读取梯度。|Name and parameter pairs such as model.named_parameters(). Gradients are read from .grad.
-LearningRateMonitor.step.optimizer|读取各参数组当前学习率的优化器。|Optimizer whose parameter groups supply current learning rates.
-ModelEMACallback.decay ModelEMA.decay|历史均值的权重，范围为 [0, 1)。越接近 1，更新越平缓。|Weight of the previous average in [0, 1). Larger values smooth updates more.
-ModelEMACallback.start SWACallback.start|首次参与平均的更新编号，从 0 开始。|Zero-based index of the first update to average.
-ModelEMACallback.every SWACallback.every|从 start 起每隔多少次更新采样一次，至少为 1。|Positive interval between samples, counted from start.
-_AverageCallback.step.state TensorAverage.update.state|本次模型张量字典。每次更新的键、形状、数据类型和设备须保持一致。|Current model tensors. Keys, shapes, dtypes and devices must match across updates.
-_AverageCallback.step.index|当前优化器更新编号。未跳过的编号必须严格递增。|Optimizer update index. Indices of applied updates must strictly increase.
-_AverageCallback.step.skipped|优化器跳过本次更新时设为 True，平均值和上次更新编号保持不变。|Set when the optimizer skipped the update to leave the average and last index unchanged.
-ProfilerCallback.profiler|提供 start()、step() 和 stop() 的性能分析器。|Profiler exposing start(), step() and stop().
-ProfilerCallback.start|启动分析器的步编号，必须非负。|Nonnegative step index at which profiling starts.
-ProfilerCallback.stop|停止采集的步编号，不包含该步，必须大于 start。|Exclusive end of the profiling window, greater than start.
+Profiler.step.index|用于判断是否采样的当前步编号。|Current step index used to decide when to collect measurements.
+Profiler.profiler|提供 start()、step() 和 stop() 的性能分析器。|Profiler exposing start(), step() and stop().
+Profiler.start|启动分析器的步编号，必须非负。|Nonnegative step index at which profiling starts.
+Profiler.stop|停止采集的步编号，不包含该步，必须大于 start。|Exclusive end of the profiling window, greater than start.
 RichModelSummary.max_depth|显示的模块层数。1 仅列出直接子模块，0 只显示总数，负数展开全部层级。|Number of module levels to display. Use 1 for direct children, 0 for the total alone, or a negative value for all levels.
 RichModelSummary.console|用于显示表格的 Rich Console。省略时使用 Rich 默认控制台。|Rich Console for the table. Omit to use the default Rich console.
 RichModelSummary.show.model|要统计的 PyTorch 模型。每行包含该模块及其子模块的参数，统计时无需执行前向传播。|PyTorch model to inspect. Each row includes the module’s descendants. No forward pass is needed.
@@ -69,228 +46,30 @@ SwanLabLogger.init_options|传给 swanlab.init 的选项，例如 project。未�
 TensorBoardLogger.directory|创建 SummaryWriter 时使用的日志目录。|Log directory used when creating a SummaryWriter.
 TensorBoardLogger.writer|复用已有的写入器。关闭日志时只刷新该实例，由调用方负责关闭。|Existing writer to reuse. The logger flushes it and leaves closing to the caller.
 WandBLogger.run|已初始化的 Weights & Biases 实验实例，需提供 log 方法。|Initialized Weights & Biases run exposing log.
-TerminateOnNaN.step.value|待检查的标量或张量，任一元素为 NaN 或无穷大即判为异常。|Scalar or tensor to check. Any NaN or infinity signals a failure.
-TerminateOnNaN.step.raise_error|检测到非有限值时抛出 FloatingPointError。关闭时返回布尔标记。|Raise FloatingPointError on nonfinite values. Otherwise return a Boolean flag.
 Timer.clock Stopwatch.clock|无参计时函数，返回以秒为单位的时间读数。|Zero-argument clock returning a time reading in seconds.
-
-TensorAverage.decay|历史均值的权重，范围为 [0, 1)。传入 None 时计算算术平均。|Weight of the previous average in [0, 1). Use None for an arithmetic mean.
-accumulation_step.index|当前批次在本轮中的编号，从 0 到 total − 1。|Current batch index from zero to total − 1.
-accumulation_step.total|本轮的总批次数，用于调整最后一个不足整窗的批次组。|Total batches in this epoch, used to adjust the final partial window.
-accumulation_step.factor|每次优化器更新前累积的批次数，至少为 1。|Positive number of batches to accumulate per optimizer update.
-clip_grad_norm.params clip_gradients_.params|待原地裁剪梯度的参数张量，每个参数仅传一次。|Parameter tensors whose gradients will be clipped in place. Supply each once.
-clip_grad_norm.max_norm clip_gradients_.max_norm|所有梯度合并后的 L2 范数上限，须大于 0。|Positive upper limit on the combined L2 norm of all gradients.
-clip_grad_norm.scale|正的梯度缩放倍数。裁剪前先将梯度除以该值。|Positive scale factor to divide gradients by before clipping.
-create_optimizer.name|优化器名称 adam、adamw、sgd，或自定义构造函数。|Optimizer name adam, adamw or sgd, or a custom constructor.
-create_optimizer.params|要优化的模型参数或参数组，例如 model.parameters()。|Model parameters or parameter groups to optimize, such as model.parameters().
-create_optimizer.kwargs|传给优化器构造函数的选项，例如 lr 和 weight_decay。|Optimizer constructor options such as lr and weight_decay.
-create_scheduler.name|调度器名称 step、cosine、plateau、linear，或自定义构造函数。|Scheduler name step, cosine, plateau or linear, or a custom constructor.
-create_scheduler.optimizer|需要调整参数组学习率的优化器。|Optimizer whose group learning rates the scheduler controls.
-create_scheduler.kwargs|传给调度器的选项，例如 step 的 step_size 或 cosine 的 T_max。|Scheduler options such as step_size for step or T_max for cosine.
-move_optimizer_state_.optimizer|要原地迁移状态张量的优化器。|Optimizer whose state tensors will be moved in place.
-move_optimizer_state_.device batch_to.device|张量的目标设备，例如 cpu 或 cuda:0。|Destination device for tensors, such as cpu or cuda:0.
-parameter_groups.named|非空的参数名与张量配对序列，名称和张量均不可重复。|Nonempty name and tensor pairs. Both names and tensors must be unique.
-parameter_groups.lr|最高层使用的非负基础学习率。|Nonnegative base learning rate for the highest layer.
-parameter_groups.layer_ids|每个参数名对应的非负层编号。省略时全部归入第 0 层。|Nonnegative layer index for every parameter name. All default to layer zero.
-parameter_groups.decay|每往前一层乘入的学习率系数，范围为 (0, 1]。|Learning rate multiplier per layer below the highest, in (0, 1].
-parameter_groups.weight_decay|各参数组的非负权重衰减系数。|Nonnegative weight decay applied to parameter groups.
-parameter_groups.no_decay|免除权重衰减的完整参数名，必须来自 named。|Exact names from named to exempt from weight decay.
-warmup_factor.step|已执行的步数，达到 total 后系数保持为 1。|Steps completed. The factor stays at one from total onward.
-warmup_factor.total|线性预热的总步数。设为 0 时直接返回 1。|Linear warmup duration in steps. Zero returns one immediately.
-warmup_factor.start|第 0 步的学习率倍数，范围为 [0, 1]。|Initial learning rate multiplier in [0, 1].
-
-FocalLoss.gamma focal_loss.gamma|非负聚焦系数。值越大，易分类样本的权重越低。|Nonnegative focusing exponent. Higher values reduce the weight of easy examples.
-FocalLoss.reduction focal_loss.reduction reduce_loss.reduction|none 保留逐元素损失，sum 求和，mean 求平均。|Use none for elementwise losses, sum for their total, or mean for their average.
-FocalLoss.forward.logits focal_loss.logits|未经 softmax 的分类分数，常用形状为 [N, C] 或 [N, C, …]。|Class scores before softmax, typically [N, C] or [N, C, …].
-FocalLoss.forward.targets focal_loss.targets|交叉熵目标，可用去掉类别维的整数类别索引，或与 logits 同形状的类别概率。|Cross-entropy targets as integer indices without the class axis or probabilities shaped like logits.
-DiceLoss.smooth dice_loss.smooth|同时加在 Dice 分子和分母上的正数，用于稳定空掩码计算。|Positive constant added to the Dice numerator and denominator for empty masks.
-DiceLoss.forward.logits dice_loss.logits|形状为 [N, C, …] 的分割分数，至少含一个空间维度。内部应用 sigmoid。|Segmentation scores [N, C, …] with at least one spatial axis. Sigmoid is applied internally.
-DiceLoss.forward.targets dice_loss.targets|与 logits 形状一致的逐通道目标掩码。|Per-channel target masks with the same shape as logits.
-MultiTaskLoss.tasks|任务总数，至少为 1。每个任务学习一个对数方差。|Positive task count. One log variance is learned per task.
-MultiTaskLoss.forward.losses|长度为 tasks 的一维张量，按固定顺序为每个任务提供一个标量损失。|Vector of length tasks containing one scalar loss per task in a consistent order.
-combine_losses.losses|按名称组织的非空损失字典，张量形状须一致。|Nonempty dictionary of named, same-shaped loss tensors.
-combine_losses.weights|各损失的乘数，键必须与 losses 完全一致。|Multiplier for each loss. Keys must exactly match losses.
-contrastive_loss.left|第一组特征向量，形状为 [N, D]，N 大于 0。|First set of embeddings [N, D] with N greater than zero.
-contrastive_loss.right|与 left 形状相同的第二组向量，同一行构成正样本对。|Second embedding set shaped like left. Matching rows form positive pairs.
-contrastive_loss.temperature|缩放余弦相似度的正温度值。值越小，分布越集中。|Positive divisor for cosine similarities. Lower values sharpen the distribution.
-giou_loss.boxes|预测框 [N, 4]，坐标顺序为 x1、y1、x2、y2，宽高必须为正。|Predicted boxes [N, 4] in x1, y1, x2, y2 order with positive width and height.
-giou_loss.targets|与预测框逐行对应的真实框，形状和坐标格式与 boxes 一致。|Ground-truth boxes paired row by row with boxes, using the same shape and coordinate order.
-reduce_loss.values|尚未汇总的逐元素损失张量。|Tensor of elementwise losses before reduction.
-reduce_loss.weight|可广播到 values 的非负权重。求均值时按广播后的权重总和归一化。|Nonnegative weights broadcastable to values. The weighted mean uses their expanded sum.
-triplet_loss.anchor|锚点特征张量，最后一维为特征维。|Anchor embeddings with features on the last axis.
-triplet_loss.positive|与 anchor 同形状的正样本特征，按位置配对。|Positive embeddings paired with anchor and matching its shape.
-triplet_loss.negative|与 anchor 同形状的负样本特征，按位置配对。|Negative embeddings paired with anchor and matching its shape.
-triplet_loss.margin|正样本相似度应比负样本相似度高出的最小差值，须非负。|Nonnegative gap required between positive and negative cosine similarities.
-
-BalancedSampler.labels balanced_sampler.labels|每个样本的类别标签。按类别频次的倒数分配采样权重。|One class label per sample. Sampling weights are inversely proportional to class frequency.
-BalancedSampler.seed balanced_sampler.seed weighted_sampler.seed|采样器的随机种子，用于复现抽样顺序。|Random seed for reproducing the draw order.
-BalancedSampler.count weighted_sampler.count|每轮有放回抽样的次数。省略时等于样本总数。|Draws with replacement per epoch. Defaults to the sample count.
-IndexedDataset.dataset|支持按位置取样并能查询长度的原始数据集。|Underlying dataset supporting positional indexing and len().
-IndexedDataset.ids|按数据集顺序排列的唯一标识，每个样本一个。|Unique identifiers in dataset order, one per sample.
-IndexedDataset.__getitem__.index|同时用于读取样本及其标识的位置索引。|Position used to look up both the sample and its ID.
-batch_to.batch|需要迁移的批次，可包含嵌套的张量。|Batch containing the tensors to move, including nested tensors.
-batch_to.non_blocking|在设备支持时请求异步传输。|Request asynchronous copies where supported by the device.
-duplicates.ids|按原顺序提供的可哈希标识，用于定位重复项。|Hashable identifiers in original order for locating duplicate positions.
-hard_negatives.scores|一维样本分数，分数越高的负样本越优先。|One-dimensional scores. Higher-scoring negatives are selected first.
-hard_negatives.negative_mask|与 scores 同形状的布尔掩码，True 表示候选负样本。|Boolean mask shaped like scores. True selects a candidate negative.
-hard_negatives.k|选取数量，可从 0 到候选负样本总数。|Number to select, from zero to the number of eligible negatives.
-inspect_dataset.rows|可序列化为 JSON 的样本记录，每行必须含有唯一且非空的标识。|JSON-serializable sample records, each with a unique, nonempty ID.
-inspect_dataset.key|每行中用于检查标识唯一性的字段名。|Field in each row to check for unique identifiers.
-load_manifest.path|要读取并核对指纹的 JSON 清单文件。|JSON manifest to read and verify against its stored fingerprint.
-make_loader.dataset|提供样本的 PyTorch 数据集。|PyTorch dataset supplying the samples.
-make_loader.indices|仅读取这些位置的样本，省略时使用完整数据集。|Subset positions to load. Omit to use the whole dataset.
-make_loader.seed|用于创建 DataLoader 生成器的种子。显式传入 generator 时优先使用该生成器。|Seed for a new DataLoader generator. An explicit generator takes precedence.
-make_loader.options|传给 DataLoader 的选项，例如 batch_size、shuffle 和 num_workers。|DataLoader options such as batch_size, shuffle and num_workers.
-pad_collate.items|沿首维长度可变的张量列表，其余维度一致。较短的序列在尾部补零。|Tensors of varying lengths on the first axis with matching trailing dimensions. Shorter sequences are padded with zeros.
-save_manifest.path|用于保存样本记录和指纹的 JSON 文件。|Destination JSON file for records and their fingerprint.
-save_manifest.rows|每个样本一条 JSON 记录，必须包含非空且唯一的 id。|One JSON record per sample with a unique, nonempty id field.
-split_indices.n cross_validation.n|要划分的样本总数，索引从 0 到 n − 1。|Total samples to partition, indexed from zero to n − 1.
-split_indices.folds cross_validation.folds|划分的折数，至少为 2，最多为 n。|Number of folds, between 2 and n inclusive.
-split_indices.labels|用于分层的 n 个类别标签，每类至少要有 folds 个样本。|One class label per sample for stratification. Each class needs at least folds samples.
-split_indices.groups|每个样本的组标识。同组样本放入同一折，组数至少为 folds。|Group ID per sample. Each group stays in one fold, with at least folds distinct groups required.
-split_indices.seed stratified_split.seed|划分前打乱样本或分组的随机种子。|Seed for shuffling samples or groups before splitting.
-stratified_split.labels|按样本顺序提供的类别标签，每类至少要有两个样本。|Class labels in sample order, with at least two samples per class.
-stratified_split.fraction|各类样本分给验证集的目标比例，介于 0 和 1 之间，两端均不包含。|Target validation fraction per class, strictly between zero and one.
-tensor_stats.x|用于统计的非空张量，所有元素都必须是有限值。|Nonempty tensor of finite observations to summarize.
-weighted_sampler.weights|每个样本对应一个非负有限权重，至少一个权重大于 0。|One finite nonnegative weight per sample, with at least one positive weight.
-
 ModelEnsemble.predictors|接收同一批输入的预测函数序列，输出张量的形状、类型和设备须一致。|Predictors receiving the same batch. Their outputs must match in shape, dtype and device.
 ModelEnsemble.space blend.space tta.space|指定输出为 logits、probabilities 或 values。直接在该空间求平均，概率值须在 [0, 1] 内。|Choose logits, probabilities or values. Averaging uses the supplied scale directly. Probabilities must be in [0, 1].
-ModelEnsemble.weights blend.weights ensemble.weights|每个输入结果对应一个非负有限权重，总和须为正。内部归一化，省略时等权。|One finite nonnegative weight per input with a positive sum. Weights are normalized and default to equal shares.
+ModelEnsemble.weights blend.weights|每个输入结果对应一个非负有限权重，总和须为正。内部归一化，省略时等权。|One finite nonnegative weight per input with a positive sum. Weights are normalized and default to equal shares.
 ModelEnsemble.__call__.batch|原样传给每个预测函数的输入批次。|Input batch passed unchanged to each predictor.
 blend.outputs|待融合的非空浮点张量序列，形状、类型和设备须一致。|Nonempty sequence of floating-point tensors with identical shape, dtype and device.
-ensemble.records|样本 ID 集合、类别顺序和分数空间一致的预测记录，按首条记录的 ID 顺序对齐。|Prediction records with matching ID sets, class order and score space. Rows are aligned to the first record.
-load_predictions.path|由 save_predictions 写入的预测文件路径。|Prediction file created by save_predictions.
 predict_batch.predict predict_batches.predict|批次预测函数，输出首维大小须与输入一致。|Function mapping a batch to predictions with the same leading dimension.
 predict_batch.batch|首维为样本数的单批输入张量。|Single input batch with samples along the first axis.
 predict_batch.amp_dtype predict_batches.amp_dtype|自动混合精度使用的数据类型，例如 torch.float16。传入 None 时不启用自动转换。|Autocast dtype, such as torch.float16. None leaves autocast disabled.
 predict_batches.batches|逐批提供输入张量的可迭代对象，按输入顺序生成结果。|Iterable of input tensors processed one batch at a time in order.
-predictions.ids|与预测行一一对应的唯一样本标识，至少提供一个。|Unique sample IDs in prediction order. Supply at least one.
-predictions.values|每行对应一个样本的预测张量。提供 classes 时，第 1 维为类别维。|Prediction tensor with one row per sample. Axis 1 holds classes when classes is supplied.
-predictions.space|记录数值含义，可选 logits、probabilities 或 values。|Meaning of the stored scores, one of logits, probabilities or values.
-predictions.classes|按预测列顺序排列的不重复类别名。没有类别维时留空。|Unique names in prediction column order. Leave empty when there is no class axis.
-predictions.provenance|记录预测来源的文本，例如模型名称或检查点版本。|Text identifying the prediction source, such as a model name or checkpoint version.
-save_predictions.path|写入预测记录的目标文件。|Destination file for the prediction record.
-save_predictions.record|由 predictions 构造的记录，保存前会重新校验。|Record built by predictions, validated again before saving.
 tta.predict|对每个增强视图运行的预测函数。3D 空间预测须保留批大小和 D、H、W 网格。|Predictor applied to each augmented view. Spatial 3D predictions must preserve the batch size and the D, H, W grid.
 tta.batch|2D 输入为 […, H, W]，2.5D 为 [B, K, H, W] 或 [B, C, K, H, W]，3D 为 [B, C, D, H, W]。K 是切片数。|Use […, H, W] for 2D, [B, K, H, W] or [B, C, K, H, W] for 2.5D, and [B, C, D, H, W] for 3D. K counts slices.
 tta.views|自定义（输入变换，输出逆变换）函数对，替代内置模式，不能与 mode 同时指定。始终包含原始预测。空列表仅计算原始预测。|Custom (transform, inverse) pairs replace built-in views. Omit mode when supplying views. The original prediction is always included. An empty list predicts only the original.
 tta.mode|未指定 views 时默认 2d。2d 使用水平翻转和 90° 旋转。2.5d 对各切片同步变换并保留顺序。3d 额外沿高度和深度翻转。|Defaults to 2d without custom views. 2d uses a horizontal flip and a 90° rotation. 2.5d applies them to all slices in order. 3d adds height and depth flips.
 tta.classification|分类分数设为 True，直接求平均。分割等空间输出保留 False，先逆变换回原坐标再融合。|Use True to average class scores directly. Leave False for spatial outputs such as masks to undo each transform before averaging.
 vote.labels|形状为 [模型数, 样本数, …] 的非负 int64 类别索引。沿第 0 维取众数。|Nonnegative int64 class indices shaped [models, samples, …]. Voting takes the mode along axis zero.
-
-OOFCollector.expected assemble_oof.expected|每个样本 ID 对应的验证折编号，键的顺序决定结果顺序。|Validation fold for each sample ID. Key order determines result order.
-OOFCollector.add.fold|当前批次所属的验证折编号，必须与 expected 一致。|Validation fold for this batch, matching expected.
-OOFCollector.add.ids|本批样本的唯一标识，不可与先前提交的样本重复。|Unique sample IDs in this batch, excluding previously submitted IDs.
-OOFCollector.add.values|与 ids 顺序一致的折外预测，每个样本一项。|One out-of-fold prediction per sample in ids order.
-assemble_oof.rows|由（样本 ID，折编号，预测值）组成的记录。每个预期样本必须恰好出现一次。|Rows of (sample ID, fold, prediction). Each expected sample must appear exactly once.
-calibrate.scores|用于拟合保序回归的原始分数，按 fit_ids 排列。|Raw scores in fit_ids order for fitting isotonic regression.
-calibrate.labels|与拟合分数对应的二元标签，须同时含有 0 和 1。|Binary labels aligned with the fit scores. Both zero and one must occur.
-calibrate.query|待校准的新分数，按 query_ids 排列。|New scores to calibrate in query_ids order.
-calibrate.fit_ids|拟合集的样本标识，与 query_ids 不得重叠。|IDs of fitting samples, disjoint from query_ids.
-calibrate.query_ids|待校准样本的标识，每个 query 分数对应一个。|One sample ID per query score, disjoint from fit_ids.
-compare_experiments.before|按配对标识组织的基线实验数值。|Baseline measurements indexed by pairing key.
-compare_experiments.after|与 before 键相同的新数值，统计每对的 after − before。|New measurements with matching keys. Differences are computed as after − before.
-compare_predictions.left|按样本标识组织的第一组预测。|First set of predictions keyed by sample ID.
-compare_predictions.right|使用与 left 完全相同的样本标识的第二组预测。|Second prediction set with exactly the same sample IDs as left.
-confidence_interval.values|至少两个观测值，用于估计均值的 t 置信区间。|At least two observations for a Student’s t interval around the mean.
-confidence_interval.confidence|介于 0 和 1 之间的置信水平，例如 0.95 表示 95%。|Confidence level strictly between zero and one, for example 0.95 for 95%.
-cross_validation.kwargs|传给 split_indices 的划分选项，包括 labels、groups 和 seed。|Split options passed to split_indices, including labels, groups and seed.
-error_cases.predicted|以样本 ID 为键的模型预测。|Model predictions keyed by sample ID.
-error_cases.expected|与 predicted 使用同一组样本 ID 的真实值。|Reference values with the same sample IDs as predicted.
-error_cases.differs|按顺序接收预测值和真实值，返回 True 时将该样本记为错误。|Function taking a prediction and its reference. Return True to flag an error.
-find_threshold.scores|待二值化的分数张量，大于等于阈值的元素判为正。|Scores to binarize. Values at or above the threshold count as positive.
-find_threshold.candidates|待比较的有限阈值，至少一个。得分相同时选最小阈值。|One or more finite thresholds to compare. Ties favor the smallest threshold.
-find_threshold.objective|接收布尔预测张量并返回有限标量的评分函数。|Scoring function mapping a Boolean prediction tensor to a finite scalar.
-find_threshold.maximize|设为 True 选择最高得分，设为 False 选择最低得分。|Select the highest score when True or the lowest when False.
-summarize.values|要计算均值、中位数、总体标准差和极值的非空有限数值序列。|Nonempty finite observations for the mean, median, population standard deviation and extrema.
-
-benchmark.fn|无参测试函数，每次调用执行一个批次的推理。|Zero-argument workload performing one batch of inference per call.
-benchmark.device|计时所用设备。指定 CUDA 时会同步该设备，输入和模型需由调用方放好。|Device to synchronize for CUDA timing. Place the model and inputs on the device before calling.
-benchmark.warmup|正式计时前的预热次数，可设为 0。|Untimed calls before measurement. Set to zero to skip warmup.
-benchmark.repeats|正式计时的调用次数，至少为 1。|Number of timed calls, at least one.
-benchmark.batch_size|每次调用处理的样本数，仅用于换算每秒样本数，至少为 1。|Positive sample count per call used to calculate samples per second.
-get_model_flops.module|待测模型，调用前需用 eval() 将所有子模块切换到评估模式。|Model to measure. Call eval() first so all submodules are in evaluation mode.
-get_model_flops.inputs|按模型前向方法的位置参数顺序传入示例张量，形状决定本次计算量。|Example tensors in forward argument order. Their shapes determine the measured workload.
-model_summary.module|要统计参数总数、可训练参数量和参数形状的 PyTorch 模型。|PyTorch model to inspect for total and trainable parameter counts and shapes.
-profile.fn|执行一次待分析操作的无参函数，可用闭包传入模型和数据。|Zero-argument function running the workload once. Capture model and data in a closure.
-profile.cuda|在 CPU 事件之外同时记录 CUDA 活动。|Collect CUDA activity in addition to CPU events.
-
-ErrorGallery.images|按样本 ID 索引的图像张量，使用 [H, W] 或 [H, W, C] 布局。|Image tensors keyed by sample ID in [H, W] or [H, W, C] layout.
-ErrorGallery.captions|按样本 ID 索引的图注，需覆盖所有要展示的样本。|Caption for each sample ID to display.
-ErrorGallery.render.ids|要展示的样本 ID，按此顺序从 images 和 captions 中取值。|IDs to display in order, present in both images and captions.
-ErrorGallery.render.columns image_grid.columns|每行最多显示的图像数，至少为 1。|Maximum images per row, at least one.
-confusion_matrix.matrix|形状为 [C, C] 的混淆矩阵，行表示真实类别，列表示预测类别。|Confusion matrix [C, C] with actual classes in rows and predictions in columns.
-confusion_matrix.labels|与矩阵行列顺序一致的 C 个类别名称。|C class names in the same order as the matrix axes.
-grad_cam.activations|目标层的特征图，布局为 [N, C, H, W]。|Target layer feature maps in [N, C, H, W] layout.
-grad_cam.gradients|目标分数对特征图的梯度，形状须与 activations 一致。|Gradients of the target score with respect to the feature maps, shaped like activations.
-graph.edges|有向边列表，每对字符串依次为起点和终点。|Directed edges as pairs of source and destination names.
-image_grid.images|按显示顺序排列的非空图像列表。灰度图用 [H, W]，彩色图用 [H, W, 3] 或 [H, W, 4]。|Nonempty images in display order. Use [H, W] for grayscale or [H, W, 3] or [H, W, 4] for color.
-image_grid.titles|每张图像对应一个标题。省略时不显示标题。|One title per image. Omit to hide titles.
-image_grid.cmap|用于单通道图像的 Matplotlib 色图名，例如 gray。|Matplotlib colormap for single-channel images, such as gray.
-overlay.image|背景图像，前两维为高度和宽度，颜色通道放在最后。|Base image with height and width first and optional color channels last.
-overlay.mask|与背景图像空间大小一致的 [H, W] 掩码。|Mask [H, W] matching the spatial size of the base image.
-overlay.boxes|形状为 [N, 4] 的矩形框，按 x1、y1、x2、y2 提供像素坐标。|Boxes [N, 4] in x1, y1, x2, y2 pixel coordinates.
-overlay.alpha|掩码不透明度，0 为完全透明，1 为完全不透明。|Mask opacity from zero for transparent to one for opaque.
-training_curves.history|曲线名称到数值序列的映射，按记录顺序绘制。|Metric names mapped to sequences of values in plotting order.
-
-atomic_path.path|最终文件路径。在上下文中写入临时文件，正常退出后原子替换目标。|Final destination. Write to the temporary path in the context. A successful exit replaces the destination atomically.
-download.url|下载文件的源地址。|Source URL of the file to retrieve.
-download.path|本地目标文件。已有文件校验一致时直接复用。|Local destination. An existing file with the expected digest is reused.
-download.digest|预期的 SHA-256 小写十六进制摘要，用于验证文件内容。|Expected lowercase hexadecimal SHA-256 digest for verifying the file.
-download.timeout|传给 urlopen 的网络超时时间，单位为秒。|Network timeout passed to urlopen in seconds.
-file_lock.path|要加锁的资源路径，锁文件名自动追加 .lock。|Resource path to protect. The lock file adds a .lock suffix.
-file_lock.timeout|等待获取文件锁的最长秒数。|Maximum wait for the lock in seconds.
-load_checkpoint.path|由 save_checkpoint 创建的 GrayAI 检查点文件。|GrayAI checkpoint file created by save_checkpoint.
-load_checkpoint.device load_weights.device|加载张量时映射到的设备，例如 cpu 或 cuda:0。|Device to map tensors to when loading, such as cpu or cuda:0.
-load_weights.path|保存了参数名与张量映射的权重文件。|Weights file containing a mapping of names to tensors.
-load_weights.shapes|预期的完整权重名与形状映射。提供时会逐项核对键和形状。|Complete expected mapping of weight names to shapes. Both keys and shapes must match if supplied.
-load_config.path|根节点为字典的 .json、.yaml 或 .yml 配置文件。|Configuration file ending in .json, .yaml or .yml with a mapping at its root.
-read_image.path|Pillow 可读取的图像文件路径。|Path to an image readable by Pillow.
-read_json.path|要解析的 UTF-8 编码 JSON 文件。|UTF-8 JSON file to parse.
-save_checkpoint.path|用于写入 GrayAI 检查点的文件路径。|Destination file for the GrayAI checkpoint.
-save_checkpoint.state|训练状态字典，可包含模型权重和优化器状态等内容。|Training state dictionary, for example model weights and optimizer state.
-save_checkpoint.step|随检查点保存的非负训练步编号。|Nonnegative training step stored in the checkpoint.
-save_config.path|目标配置文件，扩展名 .json、.yaml 或 .yml 决定输出格式。|Destination with a .json, .yaml or .yml extension selecting the format.
-save_config.config|要按目标格式序列化的配置字典。|Configuration dictionary to serialize in the selected format.
-save_weights.path|用于写入模型权重的目标文件。|Destination file for model weights.
-save_weights.state|字符串名称到张量的映射，例如 model.state_dict()。|String names mapped to tensors, such as model.state_dict().
-sha256.path|要分块读取并计算 SHA-256 摘要的文件。|File to read in chunks for the SHA-256 digest.
-write_image.path|图像输出路径，扩展名用于选择编码格式。|Output image path with an extension identifying the format.
-write_image.image|提供 save(path) 方法的图像对象，例如 Pillow 图像。|Image object implementing save(path), such as a Pillow image.
-write_json.path|写入 UTF-8 JSON 数据的目标文件。|Destination file for UTF-8 JSON data.
-write_json.value|可序列化为 JSON 的值，不允许 NaN 或无穷大。|JSON-serializable value without NaN or infinities.
-
 format_bytes.size|非负字节数，按 2²⁰ 字节等于 1 MiB 换算。|Nonnegative byte count, converted using 2²⁰ bytes per MiB.
 get_logger.name|日志器名称后缀，自动添加 grayai. 前缀。|Logger name suffix. The grayai. prefix is added automatically.
-map_tensors.value|单个张量或包含张量的字典、列表、元组，其他值保持原样。|Tensor or nested dictionaries, lists and tuples containing tensors. Other values pass through unchanged.
-map_tensors.fn|逐个接收张量并返回替换张量的函数。|Function applied to each tensor to produce its replacement.
-optional.name|要导入的 Python 模块路径，例如 PIL.Image。|Python module path to import, for example PIL.Image.
-optional.extra|缺少模块时提示安装的 GrayAI 可选依赖组名，例如 vision。|GrayAI extra to suggest when the module is missing, such as vision.
-require_tensor.value|待检查的对象，必须是 torch.Tensor 实例。|Object to validate as a torch.Tensor.
-require_tensor.ndim|要求的张量维数。省略时只检查类型。|Required tensor rank. Omit to check only the type.
-resolve_device.device|设备名、CUDA 编号或 torch.device。auto 依次尝试 CUDA、XPU、MPS、CPU。显式指定不可用的加速设备会报错。|Device name, CUDA index or torch.device. Auto tries CUDA, XPU, MPS and CPU in order. An explicitly requested unavailable accelerator raises an error.
-release_memory.objects|可选的待释放对象，每个对象对应一个 None 返回值。要在回收前去掉引用，先用 del 删除变量再无参调用。仍有引用的对象不会释放。|Optional objects, each yielding one None placeholder. To drop references before collection, delete variables first and call with no objects. Live references retain memory.
-release_memory.device|按 resolve_device 规则选择要清理的后端，编号不限制缓存清理范围。CPU 仅运行垃圾回收。|Choose the backend using resolve_device. An index does not restrict backend cache clearing. CPU only runs garbage collection.
-system_info.detailed|默认关闭。开启后探测 CPU、自动选择的设备、CUDA 可用性、cuDNN 版本及所选 CUDA 或 XPU 设备的名称和总显存。|Off by default. Probe CPU information, automatic device selection, CUDA availability, cuDNN version and the names and total memory of visible devices on the selected CUDA or XPU backend.
-AverageMeter.update.value|当前观测值或批次均值，须为有限标量。|Finite scalar observation or batch mean.
-AverageMeter.update.n|正整数权重。输入批次均值时传入批次样本数。|Positive integer weight. Use the batch size for batch means.
-freeze.module unfreeze.module|要原地修改的模块，包含所有子模块。返回该模块。|Module to modify in place, including its children. The same module is returned.
-load_pretrained.model training_state.model resume_training.model|需要加载或保存权重的模型实例。|Model whose weights will be loaded or saved.
-load_pretrained.source|权重文件路径或映射，支持 state_dict、model_state_dict 和 model。优先精确匹配，再去除 module. 和 _orig_mod. 前缀。|Path or mapping with raw weights, state_dict, model_state_dict or model. Exact keys take priority before stripping module. and _orig_mod. prefixes.
-training_state.optimizer resume_training.optimizer|绑定到模型参数的优化器，恢复时参数组顺序应与保存时一致。|Optimizer bound to model parameters. Keep parameter group order unchanged on resume.
-training_state.epoch|恢复时应从哪一轮开始，传入非负整数，不自动加一。|Nonnegative epoch to start from on resume. No increment is applied.
-training_state.scheduler resume_training.scheduler|可选学习率调度器，恢复前先创建并绑定优化器。|Optional learning rate scheduler. Construct it with the optimizer before resuming.
-training_state.scaler resume_training.scaler|可选 AMP GradScaler 实例。|Optional AMP GradScaler instance.
-training_state.generator resume_training.generator|传给 DataLoader 的独立生成器，保存并恢复其状态。|Independent generator supplied to DataLoader. Its state will be saved and restored.
-resume_training.path|用 save_checkpoint 保存的 training_state 文件路径。|Path to training_state saved by save_checkpoint.
-resume_training.restore_rng|是否恢复全局随机状态。独立生成器不受此开关影响。|Restore global random states. This does not affect the explicitly supplied generator.
-restore_rng_state.state|由 capture_rng_state() 保存的随机状态。恢复 CUDA 状态时设备数量须一致。|Snapshot from capture_rng_state(). Restoring CUDA state requires the same device count.
+optional.name|要导入的 Python 模块路径，例如 rich.console。|Python module path to import, for example rich.console.
+optional.extra|缺少模块时提示安装的 GrayAI 可选依赖组名，例如 progress。|GrayAI extra to suggest when the module is missing, such as progress.
 seed_everything.seed|用于初始化 Python、PyTorch 和返回的生成器的整数，范围为 −2⁶³ 到 2⁶⁴−1。|Integer from −2⁶³ to 2⁶⁴−1 used for Python, PyTorch and the returned generator.
 seed_everything.numpy|None 自动检测 NumPy，True 要求已安装，False 不改变 NumPy 状态。仅设置全局 np.random，种子取模 2³²。|None detects NumPy, True requires it and False leaves its state untouched. Only global np.random is seeded, using the seed modulo 2³².
 seed_everything.deterministic|None 保持当前设置。True 启用进程级确定性算法，关闭 cuDNN 基准测试，遇到不支持的算子可能报错。False 关闭确定性要求，保留当前基准测试设置。|None preserves existing settings. True requires deterministic algorithms process-wide and disables cuDNN benchmarking. Unsupported operations may raise. False clears the requirement without changing benchmarking.
 seed_everything.rank_offset|默认 False。设为 True 且 PyTorch 进程组已初始化时，使用（基础种子 + 全局 rank）对 2⁶⁴ 取模。未初始化时使用原种子。DistributedSampler 应始终传入所有进程共享的基础种子。|Defaults to False. When True with an initialized PyTorch process group, use (seed + global rank) modulo 2⁶⁴. Otherwise keep the original seed. Give DistributedSampler the shared base seed.
 seed_worker.worker_id|由 DataLoader 传入的工作进程编号。实际种子取自 torch.initial_seed()。|Worker index supplied by DataLoader. The seed itself comes from torch.initial_seed().
-temporary_seed.seed|仅在上下文中生效的 Python 和 PyTorch 随机种子。|Temporary seed for Python and PyTorch inside the context.
-tensor_to_numpy.x|要转换的张量。先脱离计算图并移到 CPU，再复制为 NumPy 数组。|Input tensor to detach, move to CPU and copy into a NumPy array.
 version_at_least.package|已安装的发行包名称，用于查询版本元数据。|Installed distribution name used to look up version metadata.
 version_at_least.required|最低可接受版本字符串，例如 2.1.0，包含该版本。|Minimum acceptable version string, such as 2.1.0, inclusive.

@@ -19,23 +19,11 @@ def check(directory: Path) -> None:
         domains = {
             p.split("/")[1] for p in names if p.count("/") == 2 and p.endswith("/__init__.py")
         }
-        assert domains == {
-            "callbacks",
-            "data",
-            "evaluation",
-            "inference",
-            "io",
-            "losses",
-            "optim",
-            "profiling",
-            "utils",
-            "visualization",
-        }
-        assert not domains.intersection({"models", "training", "metrics", "augmentation"})
+        assert domains == {"callbacks", "inference", "utils"}
     with tarfile.open(source) as archive:
         files = archive.getnames()
         assert all("/source/gray/" not in f and "test_project_init" not in f for f in files)
-        assert any(p.endswith("/src/grayai/data/split.py") for p in files)
+        assert any(p.endswith("/src/grayai/callbacks/seed.py") for p in files)
 
 
 if __name__ == "__main__":

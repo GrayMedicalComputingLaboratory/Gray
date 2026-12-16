@@ -42,7 +42,7 @@ class Timer:
         return elapsed
 
 
-class ProfilerCallback:
+class Profiler:
     """Start, advance and stop a supplied profiler over a step window. Call close() on early exit.
 
     Args:

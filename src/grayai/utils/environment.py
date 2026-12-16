@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-import os
 import platform
 import time
 from collections.abc import Callable
@@ -12,15 +11,13 @@ from types import ModuleType
 
 import torch
 
-from .device import resolve_device
-
 
 def optional(name: str, extra: str) -> ModuleType:
     """Load an optional provider while preserving internal import failures.
 
     Args:
-        name: Python module path to import, for example PIL.Image.
-        extra: GrayAI extra to suggest when the module is missing, such as vision.
+        name: Python module path to import, for example rich.console.
+        extra: GrayAI extra to suggest when the module is missing, such as progress.
 
     Returns:
         The imported Python module. A missing provider raises ModuleNotFoundError with the extra
@@ -34,40 +31,19 @@ def optional(name: str, extra: str) -> ModuleType:
         raise ModuleNotFoundError(f"Install grayai[{extra}] to use {name}", name=e.name) from e
 
 
-def system_info(*, detailed: bool = False) -> dict[str, str]:
-    """Collect software versions and optional hardware details for experiment logs.
-
-    Args:
-        detailed: Off by default. Probe CPU information, automatic device selection, CUDA
-            availability, cuDNN version and the names and total memory of visible devices on the
-            selected CUDA or XPU backend.
+def system_info() -> dict[str, str]:
+    """Collect software versions for experiment logs.
 
     Returns:
-        A dictionary of strings with python, system, torch and cuda (build version). Detailed
-        mode adds machine, cpu_count, device, cuda_available, cudnn and an entry such as cuda:0
-        for each visible CUDA or XPU device on the selected backend.
+        A string dictionary with python, system, torch and cuda. The cuda value
+        describes the PyTorch build and is "None" for a CPU-only build.
     """
-    info = {
+    return {
         "python": platform.python_version(),
         "system": platform.platform(),
         "torch": metadata.version("torch"),
         "cuda": str(torch.version.cuda),
     }
-    if detailed:
-        kind = resolve_device().type
-        info.update(
-            machine=platform.machine(),
-            cpu_count=str(os.cpu_count()),
-            device=kind,
-            cuda_available=str(torch.cuda.is_available()),
-            cudnn=str(torch.backends.cudnn.version()) if kind == "cuda" else "None",
-        )
-        if kind in {"cuda", "xpu"}:
-            backend = getattr(torch, kind)
-            for index in range(backend.device_count()):
-                props = backend.get_device_properties(index)
-                info[f"{kind}:{index}"] = f"{props.name} ({props.total_memory / 2**30:.2f} GiB)"
-    return info
 
 
 def version_at_least(package: str, required: str) -> bool:

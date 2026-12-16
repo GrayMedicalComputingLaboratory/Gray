@@ -8,18 +8,7 @@ import grayai
 
 
 def test_imports():
-    allowed = {
-        "utils": "",
-        "losses": "",
-        "optim": "utils",
-        "io": "utils",
-        "data": "utils io",
-        "evaluation": "utils io data",
-        "profiling": "utils",
-        "callbacks": "utils optim profiling io",
-        "inference": "utils io",
-        "visualization": "utils",
-    }
+    allowed = {"utils": "", "callbacks": "utils", "inference": ""}
     root = Path(grayai.__file__).parent
     assert {p.name for p in root.iterdir() if (p / "__init__.py").exists()} == set(allowed)
     for name, deps in allowed.items():
@@ -40,7 +29,7 @@ def test_imports():
         [
             sys.executable,
             "-c",
-            "import sys,grayai;assert 'torch' not in sys.modules;import grayai.callbacks,grayai.visualization;assert not set(sys.modules)&{'swanlab','wandb','matplotlib.pyplot','tensorboard'}",
+            "import sys,grayai;assert 'torch' not in sys.modules;import grayai.callbacks,grayai.inference;assert not set(sys.modules)&{'swanlab','wandb','tensorboard'}",
         ],
         check=True,
     )

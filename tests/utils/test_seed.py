@@ -3,16 +3,15 @@ import random
 import pytest
 import torch
 import torch.distributed as dist
-from torch.utils.data import TensorDataset
+from torch.utils.data import DataLoader, TensorDataset
 
 from grayai import seed_everything
-from grayai.data import make_loader
-from grayai.utils import capture_rng_state, restore_rng_state, seed_worker, temporary_seed
+from grayai.callbacks import seed_worker
 
 
 @pytest.fixture(autouse=True)
 def restore_settings():
-    state = capture_rng_state()
+    state = random.getstate(), torch.get_rng_state()
     mode = torch.get_deterministic_debug_mode()
     cudnn = torch.backends.cudnn
     flags = cudnn.deterministic, cudnn.benchmark
@@ -24,7 +23,8 @@ def restore_settings():
     try:
         yield
     finally:
-        restore_rng_state(state)
+        random.setstate(state[0])
+        torch.set_rng_state(state[1])
         if np is not None:
             np.random.set_state(numpy_state)
         torch.set_deterministic_debug_mode(mode)
@@ -90,14 +90,12 @@ def test_numpy_auto_and_opt_out():
     seed_everything(7)
     np.random.rand()
     seed_everything(9, numpy=False)
-    with temporary_seed(13):
-        torch.rand(2)
     assert np.random.rand() == expected
 
 
 def test_optional_numpy(monkeypatch):
-    monkeypatch.setattr("grayai.utils.random.find_spec", lambda name: None)
-    monkeypatch.setattr("grayai.utils.random.optional", lambda *args: pytest.fail("NumPy import"))
+    monkeypatch.setattr("grayai.callbacks.seed.find_spec", lambda name: None)
+    monkeypatch.setattr("grayai.callbacks.seed.optional", lambda *args: pytest.fail("NumPy import"))
     seed_everything(12)
     seed_worker(0)
 
@@ -141,7 +139,7 @@ def test_worker_uses_torch_seed(monkeypatch):
 
 def test_worker_reproducibility():
     def run(seed):
-        loader = make_loader(
+        loader = DataLoader(
             TensorDataset(torch.arange(12)),
             generator=seed_everything(seed),
             shuffle=True,

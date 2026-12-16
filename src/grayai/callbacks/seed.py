@@ -1,17 +1,14 @@
-"""GrayAI utils random utilities."""
+"""Reproducible training and DataLoader worker seeds."""
 
 from __future__ import annotations
 
 import random
-from collections.abc import Iterator
-from contextlib import contextmanager
 from importlib.util import find_spec
-from typing import Any
 
 import torch
 import torch.distributed as dist
 
-from .environment import optional
+from grayai.utils import optional
 
 
 def seed_everything(
@@ -83,63 +80,3 @@ def seed_worker(worker_id: int) -> None:
     random.seed(seed)
     if find_spec("numpy") is not None:
         optional("numpy", "numpy").random.seed(seed % 2**32)
-
-
-@contextmanager
-def temporary_seed(seed: int) -> Iterator[torch.Generator]:
-    """Restore Python and torch RNG state even if the operation fails.
-
-    Args:
-        seed: Temporary seed for Python and PyTorch inside the context.
-
-    Yields:
-        An independent CPU generator for the context. Python and PyTorch CPU and CUDA random
-        states are restored on exit, including on exceptions. NumPy is untouched.
-    """
-    state = random.getstate()
-    with torch.random.fork_rng(devices=list(range(torch.cuda.device_count()))):
-        try:
-            yield seed_everything(seed, numpy=False)
-        finally:
-            random.setstate(state)
-
-
-def capture_rng_state() -> dict[str, Any]:
-    """Capture Python, global NumPy when installed, PyTorch CPU and initialized CUDA random states.
-
-    Returns:
-        A checkpoint mapping containing python, cpu, cuda (an empty list before initialization)
-        and numpy when installed.
-    """
-    state: dict[str, Any] = {
-        "python": random.getstate(),
-        "cpu": torch.get_rng_state(),
-        "cuda": torch.cuda.get_rng_state_all() if torch.cuda.is_initialized() else [],
-    }
-    if find_spec("numpy") is not None:
-        # Plain Python values keep checkpoints compatible with torch.load(weights_only=True).
-        name, keys, pos, cached, value = optional("numpy", "numpy").random.get_state()
-        state["numpy"] = (name, keys.tolist(), pos, cached, value)
-    return state
-
-
-def restore_rng_state(state: dict[str, Any]) -> None:
-    """Restore captured generator states. CUDA states require the original device count.
-
-    Args:
-        state: Snapshot from capture_rng_state(). Restoring CUDA state requires the same device
-            count.
-
-    Returns:
-        None. Replaces process-wide random states with the captured states.
-    """
-    if state["cuda"] and len(state["cuda"]) != torch.cuda.device_count():
-        raise ValueError("CUDA device count changed")
-    if "numpy" in state:
-        np = optional("numpy", "numpy")
-        name, keys, pos, cached, value = state["numpy"]
-        np.random.set_state((name, np.asarray(keys, dtype="uint32"), pos, cached, value))
-    random.setstate(state["python"])
-    torch.set_rng_state(state["cpu"])
-    if state["cuda"]:
-        torch.cuda.set_rng_state_all(state["cuda"])

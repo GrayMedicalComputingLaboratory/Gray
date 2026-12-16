@@ -3,12 +3,9 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from typing import Any
 
 import torch
 from torch import Tensor
-
-from .serialization import predictions
 
 
 def blend(
@@ -45,45 +42,6 @@ def blend(
     if w.shape != (len(outputs),) or not w.isfinite().all() or (w < 0).any() or w.sum() <= 0:
         raise ValueError("invalid weights")
     return torch.tensordot(w / w.sum(), torch.stack(tuple(outputs)).to(w.dtype), dims=1).to(x.dtype)
-
-
-def ensemble(
-    records: Sequence[dict[str, Any]], *, weights: Sequence[float] | None = None
-) -> dict[str, Any]:
-    """Align prediction records by sample ID before weighted blending. Class order and score space
-    must match.
-
-    Args:
-        records: Prediction records with matching ID sets, class order and score space. Rows are
-            aligned to the first record.
-        weights: One finite nonnegative weight per input with a positive sum. Weights are
-            normalized and default to equal shares.
-
-    Returns:
-        A prediction record in the first record's ID order with blended values and provenance set
-        to 'ensemble'.
-    """
-    if not records:
-        raise ValueError("empty ensemble")
-    first = records[0]
-    outputs = []
-    for r in records:
-        predictions(**r)
-        idx = {key: i for i, key in enumerate(r["ids"])}
-        if (
-            set(first["ids"]) != idx.keys()
-            or first["classes"] != r["classes"]
-            or first["space"] != r["space"]
-        ):
-            raise ValueError("incompatible records")
-        outputs.append(r["values"][[idx[key] for key in first["ids"]]])
-    return predictions(
-        first["ids"],
-        blend(outputs, weights=weights, space=first["space"]),
-        space=first["space"],
-        classes=first["classes"],
-        provenance="ensemble",
-    )
 
 
 class ModelEnsemble:

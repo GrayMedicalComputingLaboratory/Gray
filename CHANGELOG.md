@@ -2,6 +2,14 @@
 
 <!-- towncrier release notes start -->
 
+## 0.5.0
+
+- **Breaking change** — The package now exposes 25 entries across `callbacks`, `inference` and `utils`. The data, evaluation, I/O, losses, optimization, profiling and visualization modules have been removed.
+- Import `seed_worker` from `grayai.callbacks`. The top-level `seed_everything` import still works.
+- Supply a `writer(path, state, step=...)` function for both checkpoint policies. Use `Profiler` to manage a profiling window.
+- Use `system_info()` for software versions and `blend()` for aligned prediction tensors. Use `tta()` for 2D, 2.5D and 3D inputs.
+- Update the bilingual API reference, installation guide and examples to match the smaller package.
+
 ## 0.4.1
 
 - Document inputs, return values, yielded items and in-place changes in the public Python API and bilingual reference.

@@ -23,13 +23,6 @@ nav:
   - User guide: user_guide/components.md
   - API:
       - callbacks: api/callbacks.md
-      - optim: api/optim.md
-      - losses: api/losses.md
-      - data: api/data.md
       - inference: api/inference.md
-      - evaluation: api/evaluation.md
-      - profiling: api/profiling.md
-      - visualization: api/visualization.md
-      - io: api/io.md
       - utils: api/utils.md
-  - Architecture proposal: architecture/grayai-specification.md
+  - Architecture: architecture/grayai-specification.md

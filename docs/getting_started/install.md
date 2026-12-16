@@ -1,31 +1,25 @@
 # Install GrayAI
 
-Use Python 3.10+ and install a PyTorch 2.6+ build appropriate for your platform.
+GrayAI provides training logs, seeding, early stopping and inference tools for PyTorch. It requires Python 3.10+ and PyTorch 2.6+.
+
+Run this from the repository root to install the checkout with Rich progress bars.
 
 ```bash
-python -m pip install -U grayai
+python -m pip install -e ".[progress]"
 ```
 
-For a local checkout, run `uv pip install .` at the repository root.
+Choose any of `numpy`, `progress`, `swanlab`, `tensorboard` and `wandb`, or install `all` for every extra.
 
-| Extra | Feature |
+| Extra | Purpose |
 | --- | --- |
-| vision, numpy | Image codecs and array conversion |
-| yaml, cache | Configuration and locked downloads |
-| evaluation | Grouped stratification, calibration and statistical intervals |
-| profiling | Process RSS |
-| visualization, graph | Matplotlib figures and Graphviz graphs |
-| progress, swanlab, tensorboard, wandb | Optional logging interfaces |
-
-Use `python -m pip install "grayai[vision,visualization]"` for selected features or `python -m pip install "grayai[all]"` for the full set. Rendering Graphviz to a file also requires the Graphviz system executable.
-
-## Verify installation
-
-This example tolerates one missed improvement. The second consecutive miss makes `step` return `True`.
+| numpy | Seed the global NumPy generator |
+| progress | Show Rich progress bars and model summaries |
+| swanlab | Start a SwanLab run in offline mode by default |
+| tensorboard | Create a SummaryWriter |
+| wandb | Supply your own W&B run |
 
 ```python
-from grayai.callbacks import EarlyStopping
+from grayai.utils import system_info
 
-stop = EarlyStopping(patience=1, mode="min")
-assert [stop.step(x) for x in (2., 3., 4.)] == [False, False, True]
+print(system_info())
 ```

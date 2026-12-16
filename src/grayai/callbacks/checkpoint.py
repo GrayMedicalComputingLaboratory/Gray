@@ -8,8 +8,6 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
-from grayai.io import save_checkpoint
-
 
 class ModelCheckpoint:
     """Keep the best k scores or latest k steps. Earlier steps win ties.
@@ -19,7 +17,8 @@ class ModelCheckpoint:
         mode: Keep the lowest scores with min, the highest with max, or the latest steps with
             last.
         k: Maximum number of checkpoints to keep, at least one.
-        writer: Save function called as writer(path, state, step=step).
+        writer: Required function that writes state to the given path, called as
+            writer(path, state, step=step). Create the parent directory if needed.
     """
 
     def __init__(
@@ -28,7 +27,7 @@ class ModelCheckpoint:
         *,
         mode: str = "min",
         k: int = 1,
-        writer: Callable = save_checkpoint,
+        writer: Callable,
     ):
         if mode not in {"min", "max", "last"} or k < 1:
             raise ValueError("invalid policy")
@@ -113,10 +112,11 @@ class OnExceptionCheckpoint:
 
     Args:
         path: Checkpoint file to write if an exception occurs.
-        writer: Save function called as writer(path, state, step=step).
+        writer: Required function that writes state to the given path, called as
+            writer(path, state, step=step). Create the parent directory if needed.
     """
 
-    def __init__(self, path: str | Path, writer: Callable = save_checkpoint):
+    def __init__(self, path: str | Path, writer: Callable):
         self.path, self.writer = path, writer
         self.save_error: Exception | None = None
 

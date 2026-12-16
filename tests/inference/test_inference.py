@@ -15,14 +15,8 @@ def test_tta():
     assert torch.is_grad_enabled()
 
 
-def test_records(tmp_path):
-    a = g.predictions(["a", "b"], torch.tensor([0.1, 0.2]), space="probabilities")
-    b = g.predictions(["b", "a"], torch.tensor([0.4, 0.3]), space="probabilities")
-    c = g.ensemble([a, b])
-    path = tmp_path / "pred.pt"
-    g.save_predictions(path, c)
-    assert torch.allclose(g.load_predictions(path)["values"], torch.tensor([0.2, 0.3]))
+def test_weighted_blend():
+    a, b = torch.tensor([1.0]), torch.tensor([3.0])
+    assert g.blend([a, b], space="values", weights=[1, 3]).item() == 2.5
     with pytest.raises(ValueError):
-        g.ensemble([a, dict(b, space="values")])
-    with pytest.raises(ValueError):
-        g.blend([a["values"]], space="values", weights=[0])
+        g.blend([a], space="values", weights=[0])

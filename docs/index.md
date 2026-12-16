@@ -1,7 +1,5 @@
-# GrayAI Documentation
+# GrayAI
 
-Independent Components, Unified Ecosystem.
+Use [callbacks](api/callbacks.md) for training logs, seeding and early stopping. Use [inference](api/inference.md) for prediction and test-time augmentation. [Utilities](api/utils.md) cover software versions, logging and timing.
 
-GrayAI provides independent tools for PyTorch. Start with [installation](getting_started/install.md) or [component recipes](user_guide/components.md). The API pages describe the current implementation. The [original architecture proposal](architecture/grayai-specification.md) records the design history. The optional callback manager was added after that proposal.
-
-Applications own their models, task scores and training flow. GrayAI does not build models, calculate task metrics or run training.
+Start with [installation](getting_started/install.md) or [component recipes](user_guide/components.md).

@@ -33,7 +33,7 @@
 {% set source = page.file.src_uri %}
 {% set home = source == 'index.md' %}
 {% set module = modules.get(domain) %}
-{% set title = module.title if module else guides.get(source, ['API 文档','API Documentation'] if home else ['架构提案','Architecture proposal']) %}
+{% set title = module.title if module else guides.get(source, ['API 文档','API Documentation'] if home else ['架构提案','Architecture']) %}
 <!doctype html>
 <html lang="zh-CN">
 <head>
@@ -80,7 +80,7 @@
     <a href="{{ root }}api/{{ key }}/index.html" {% if domain==key %}aria-current="page"{% endif %}>{{ icon(m.icon) }}{{ t(*m.title) }}<small>{{ m.entries|length }}</small></a>
     {% endfor %}
     <div class="label">{{ t('项目','Project') }}</div>
-    <a href="{{ root }}architecture/grayai-specification/index.html" {% if source.startswith('architecture') %}aria-current="page"{% endif %}>{{ icon('book') }}{{ t('架构提案 · 英文','Architecture proposal') }}</a>
+    <a href="{{ root }}architecture/grayai-specification/index.html" {% if source.startswith('architecture') %}aria-current="page"{% endif %}>{{ icon('book') }}{{ t('架构说明 · 英文','Architecture') }}</a>
   </nav>
   <main id="main">
     {% if home %}
