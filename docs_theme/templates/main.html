@@ -33,7 +33,7 @@
 {% set source = page.file.src_uri %}
 {% set home = source == 'index.md' %}
 {% set module = modules.get(domain) %}
-{% set title = module.title if module else guides.get(source, ['API 文档','API Documentation'] if home else ['架构提案','Architecture']) %}
+{% set title = [domain, domain] if module else guides.get(source, ['API 文档','API Documentation'] if home else ['架构说明','Architecture']) %}
 <!doctype html>
 <html lang="zh-CN">
 <head>
@@ -51,8 +51,8 @@
     html.dataset.theme = (query.get('theme') || saved('theme')) === 'light' ? 'light' : 'dark';
   </script>
   <link rel="stylesheet" href="{{ root }}assets/reference.css">
-  <script defer src="{{ root }}assets/reference-index.js"></script>
-  <script defer src="{{ root }}assets/reference.js"></script>
+  <script defer src="{{ root }}assets/reference-index.js?v={{ revision }}"></script>
+  <script defer src="{{ root }}assets/reference.js?v={{ revision }}"></script>
 </head>
 <body data-root="{{ root }}" data-zh="{{ title[0] }}" data-en="{{ title[1] }}">
 {% include 'icons.html' %}
@@ -77,10 +77,10 @@
     {% endfor %}
     <div class="label">{{ t('API 参考','API reference') }}</div>
     {% for key, m in modules.items() %}
-    <a href="{{ root }}api/{{ key }}/index.html" {% if domain==key %}aria-current="page"{% endif %}>{{ icon(m.icon) }}{{ t(*m.title) }}<small>{{ m.entries|length }}</small></a>
+    <a href="{{ root }}api/{{ key }}/index.html" {% if domain==key %}aria-current="page"{% endif %}>{{ icon(m.icon) }}{{ key }}<small>{{ m.entries|length }}</small></a>
     {% endfor %}
     <div class="label">{{ t('项目','Project') }}</div>
-    <a href="{{ root }}architecture/grayai-specification/index.html" {% if source.startswith('architecture') %}aria-current="page"{% endif %}>{{ icon('book') }}{{ t('架构说明 · 英文','Architecture') }}</a>
+    <a href="{{ root }}architecture/grayai-specification/index.html" {% if source.startswith('architecture') %}aria-current="page"{% endif %}>{{ icon('book') }}{{ t('架构说明','Architecture') }}</a>
   </nav>
   <main id="main">
     {% if home %}
@@ -103,7 +103,7 @@
     <div class="cards">
       {% for key, m in modules.items() %}
       <a class="card {{ key }}" href="api/{{ key }}/index.html">
-        <div class="row"><i>{{ icon(m.icon) }}</i><h3>{{ t(*m.title) }}</h3>{{ icon('diagonal') }}</div>
+        <div class="row"><i>{{ icon(m.icon) }}</i><h3>{{ key }}</h3>{{ icon('diagonal') }}</div>
         <p>{{ t(*m.summary) }}</p>
         <div class="meta"><code>grayai.{{ key }}</code><small>{{ m.entries|length }} API</small></div>
       </a>
@@ -114,7 +114,7 @@
     <div class="crumb"><a href="{{ root }}index.html">{{ t('API 参考','API reference') }}</a> / <code>grayai.{{ domain }}</code></div>
     <div class="reference">
       <div class="entries">
-        <div class="row {{ domain }}"><i>{{ icon(module.icon) }}</i><h1>{{ t(*module.title) }}</h1></div>
+        <div class="row {{ domain }}"><i>{{ icon(module.icon) }}</i><h1>{{ domain }}</h1></div>
         <p class="lead">{{ t(*module.summary) }}</p>
         <details class="jump"><summary>{{ t('本页目录','On this page') }} · {{ module.entries|length }}</summary>
           {% for item in module.entries.values() %}<a href="#{{ item.id }}">{{ item.name }}</a>{% endfor %}
@@ -147,7 +147,6 @@
       {% if translated %}
         <div lang="zh-CN">{{ translated|safe }}</div><div lang="en">{{ page.content|safe }}</div>
       {% else %}
-        <p class="note">{{ t('此页为英文架构提案。当前接口请查阅 API 参考。','This historical proposal is in English. See the API reference for current interfaces.') }}</p>
         {{ page.content|safe }}
       {% endif %}
     </article>

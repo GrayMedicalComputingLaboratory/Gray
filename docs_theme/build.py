@@ -146,12 +146,20 @@ def exports(domain):
         raise PluginError(
             f"{domain} directives disagree with __all__: {set(names) ^ set(directives)}"
         )
+    imports = {
+        alias.asname or alias.name: (stmt.module, alias.name)
+        for stmt in init.body
+        if isinstance(stmt, ast.ImportFrom) and stmt.level == 1
+        for alias in stmt.names
+    }
     definitions = {}
     revision = os.environ.get("GITHUB_SHA") or "main"
     for path in directory.glob("*.py"):
         url = f"{REPO}/blob/{revision}/{path.relative_to(ROOT).as_posix()}"
         for node in ast.parse(read(path)).body:
             if isinstance(node, (ast.ClassDef, ast.FunctionDef)):
+                if path.stem != "__init__" and imports.get(node.name) != (path.stem, node.name):
+                    continue
                 node.source = f"{url}#L{node.lineno}"
                 node.doc_key = node.name
                 if isinstance(node, ast.ClassDef):
@@ -164,6 +172,9 @@ def exports(domain):
                                 else f"{node.name}.{method.name}"
                             )
                 definitions[node.name] = node
+    missing = set(names) - definitions.keys()
+    if missing:
+        raise PluginError(f"Missing public definitions in grayai.{domain}: {sorted(missing)}")
     return names, definitions
 
 
@@ -194,7 +205,8 @@ def catalog():
         entries = module["entries"]
         if set(names) != entries.keys():
             raise PluginError(f"Check translations for {key}: {set(names) ^ entries.keys()}")
-        for name, entry in entries.items():
+        for name in names:
+            entry = entries[name]
             entry.update(describe(definitions[name], definitions, docs, outputs))
             entry["kind"] = "class" if isinstance(definitions[name], ast.ClassDef) else "def"
             entry["id"] = f"grayai.{key}.{name}"
@@ -222,6 +234,7 @@ def on_env(env, config, files):
     env.globals.update(
         modules=modules,
         version=version,
+        revision=os.environ.get("GITHUB_SHA", version),
         guides=GUIDES,
         api_count=sum(len(m["entries"]) for m in modules.values()),
     )
@@ -242,7 +255,7 @@ def on_page_context(context, page, config, nav):
     path = page.file.src_uri
     context["root"] = "../" * page.file.dest_uri.count("/")
     context["domain"] = Path(path).stem if path.startswith("api/") else None
-    if path in GUIDES:
+    if path in GUIDES or path == "architecture/grayai-specification.md":
         content = read(HERE / "zh" / Path(path).name)
         context["translated"] = markdown(content, extensions=["tables", "fenced_code", "attr_list"])
     return context

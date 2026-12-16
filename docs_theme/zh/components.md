@@ -60,7 +60,7 @@ with TemporaryDirectory() as directory:
     assert best.is_file() and not first.exists()
 ```
 
-`OnExceptionCheckpoint(path, writer)` 在 `with` 块抛出异常时尝试保存，随后重新抛出原异常。可通过 `save_error` 查看写入失败原因。
+使用 `with OnExceptionCheckpoint(path, writer).capture(state, step=step):` 包裹训练代码。代码块抛出异常时，组件会尝试保存检查点，随后重新抛出原异常。可通过 `save_error` 查看写入失败原因。
 
 ## 切片和体数据推理
 

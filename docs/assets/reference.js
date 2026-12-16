@@ -25,11 +25,13 @@ function markSection() {
 }
 
 function updateLinks() {
-  // Local files may have separate storage per path. Carry preferences in links.
+  // Internal links become absolute after the first update. Refresh them on every switch.
+  const site = new URL(root || "./", location.href);
   for (const a of all("a[href]")) {
-    const href = a.getAttribute("href");
-    if (href.startsWith("#") || href.startsWith("https:")) continue;
+    if (a.getAttribute("href").startsWith("#")) continue;
     const url = new URL(a.href);
+    if (url.protocol !== site.protocol || url.host !== site.host ||
+        !url.pathname.startsWith(site.pathname)) continue;
     url.searchParams.set("lang", html.lang);
     url.searchParams.set("theme", html.dataset.theme);
     a.href = url.href;
