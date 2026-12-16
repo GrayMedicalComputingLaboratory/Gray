@@ -64,7 +64,7 @@ class EarlyStopping:
         """Reset the best value, wait counter, and stopped state.
 
         Returns:
-            None.
+            None. Clears the best value, wait counter and stop flag.
         """
         self.best_value: float | None = None
         self.best_step: int | None = None
@@ -78,8 +78,8 @@ class EarlyStopping:
             value: Finite validation metric for the current step.
 
         Returns:
-            ``True`` once patience is exhausted; otherwise ``False``. Once
-            stopped, subsequent calls continue returning ``True``.
+            True when consecutive misses exceed patience, otherwise False.
+            Once stopped, subsequent calls continue returning True until reset.
 
         Raises:
             TypeError: If ``value`` is not numeric.
@@ -127,7 +127,7 @@ class EarlyStopping:
             state: Mapping containing the serialized stopping state.
 
         Returns:
-            None.
+            None. Restores the stopping state in place.
 
         Raises:
             TypeError: If ``state`` is not a mapping.

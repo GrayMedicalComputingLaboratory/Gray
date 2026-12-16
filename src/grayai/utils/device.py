@@ -17,7 +17,16 @@ def _device_count(kind: str) -> int:
 
 
 def resolve_device(device: str | int | torch.device = "auto") -> torch.device:
-    """Resolve a device without switching the process to another accelerator."""
+    """Resolve a device without switching the process to another accelerator.
+
+    Args:
+        device: Device name, CUDA index or torch.device. Auto tries CUDA, XPU, MPS and CPU in
+            order. An explicitly requested unavailable accelerator raises an error.
+
+    Returns:
+        A torch.device for the requested backend or the first available backend in CUDA, XPU,
+        MPS, CPU order. The current device is unchanged.
+    """
     if isinstance(device, bool) or not isinstance(device, (str, int, torch.device)):
         raise TypeError("expected a device name, CUDA index or torch.device")
     if device == "auto":
@@ -47,9 +56,19 @@ def resolve_device(device: str | int | torch.device = "auto") -> torch.device:
 def release_memory(*objects: object, device: str | int | torch.device = "auto") -> list[None]:
     """Collect garbage and clear unused caches for the selected backend.
 
-    Reassign the placeholders to drop caller references, for example
-    model, optimizer = release_memory(model, optimizer). For cleanup after
-    dropping references, delete variables first and then call release_memory().
+    Use model, optimizer = release_memory(model, optimizer) to drop those caller references after
+    the call.
+
+    Args:
+        *objects: Optional objects, each yielding one None placeholder. To drop references before
+            collection, delete variables first and call with no objects. Live references retain
+            memory.
+        device: Choose the backend using resolve_device. An index does not restrict backend cache
+            clearing. CPU only runs garbage collection.
+
+    Returns:
+        A list containing one None per positional argument, or [] with no objects. Objects with
+        live references remain allocated.
     """
     backend = resolve_device(device).type
     cleared = [None] * len(objects)

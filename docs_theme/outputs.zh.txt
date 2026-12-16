@@ -1,0 +1,150 @@
+resolve_device|返回 torch.device。自动模式按 CUDA、XPU、MPS、CPU 顺序选择，不改变进程的当前设备。
+release_memory|每个位置参数对应一个 None，无参数时返回空列表。仍有引用的对象会保留。
+system_info|字符串字典，包含 python、system、torch 和 cuda（编译版本）。详细模式增加 machine、cpu_count、device、cuda_available、cudnn，以及所选 CUDA 或 XPU 后端各设备的名称和显存，如 cuda:0。
+seed_everything|按实际种子初始化的独立 CPU torch.Generator，可传入 DataLoader。调用时也会设置进程级随机状态。
+seed_worker|无返回值。根据 torch.initial_seed() 设置当前 worker 的 Python 和可用的 NumPy 随机状态。
+temporary_seed|上下文内可使用的独立 CPU 生成器。退出或异常时恢复 Python、PyTorch CPU 和 CUDA 随机状态，NumPy 保持不变。
+capture_rng_state|随机状态字典，包含 python、cpu、cuda（未初始化时为空列表），安装 NumPy 时还包含 numpy。
+restore_rng_state|无返回值。原地恢复进程的随机状态。
+format_bytes|保留两位小数的 MiB 字符串，例如 1048576 字节返回 1.00 MiB。
+get_logger|名为 grayai.<name> 的 logging.Logger，保留已有配置。
+version_at_least|已安装版本不低于要求时返回 True。包未安装时抛出 PackageNotFoundError。
+optional|导入的 Python 模块。依赖缺失时抛出 ModuleNotFoundError 并提示安装选项。
+Stopwatch.elapsed|从创建到当前的秒数，浮点数。读取后起点不变。
+map_tensors|单个张量返回 fn 的结果。嵌套结构中每个张量替换为对应结果，其他叶节点保持不变。
+tensor_to_numpy|形状与输入相同的独立 CPU NumPy 数组，已脱离计算图。
+require_tensor|检查类型和维数后返回原张量，不复制或转换类型。
+AverageMeter.reset|无返回值。将 val、sum、count 和 avg 清零。
+AverageMeter.update|无返回值。更新 val，累加 value × n 和权重 n，并重算 avg。
+AverageMeter.compute|加权平均值，首次更新前返回 0.0。
+freeze|返回原模块。所有参数的 requires_grad 设为 False，grad 清空，训练模式不变。
+unfreeze|返回原模块。所有参数的 requires_grad 设为 True，优化器分组及训练模式不变。
+load_pretrained|返回四个已排序的键列表。loaded 已写入模型，missing 为来源中缺少的目标键，mismatched 为形状不符的目标键，unexpected 为无法识别的来源键。至少须匹配一个张量。
+training_state|字典含 epoch、model、optimizer、rng 和传入的 scheduler、scaler、generator 的状态。部分张量共享模型存储，请立即保存。
+resume_training|返回保存时的 epoch 和 step，不自动加一。模型、优化器和传入的组件均原地恢复。
+atomic_path|目标文件同目录的临时 Path。正常退出后用该文件替换目标。
+sha256|文件内容的 64 位小写十六进制摘要。
+file_lock|尚未获取锁的 FileLock，锁文件为目标路径加 .lock。进入 with 上下文时加锁。
+download|校验通过的本地 Path。缓存命中时复用已有文件。
+load_checkpoint|含 format、schema、producer、step 和 state 的字典。保存的内容位于 state。
+save_checkpoint|无返回值。把状态、步数和 GrayAI 格式及版本信息写入文件。
+save_weights|无返回值。将具名张量写入目标文件。
+load_weights|权重名到指定设备上张量的字典。
+write_json|无返回值。写入成功后用 JSON 内容替换目标文件。
+read_json|解码后的字典、列表或标量，JSON null 对应 None。
+save_config|无返回值。将配置写入指定文件。
+load_config|解码后的配置字典。
+read_image|独立于已关闭源文件的 Pillow Image 对象。
+write_image|无返回值。将图像保存到目标路径。
+tta|浮点张量，形状、类型、设备和分数空间与原始预测一致。分类通常为 [B, C]，三维掩码为 [B, C, D, H, W] 或 [B, D, H, W]。原预测与对齐后的各视图等权平均。
+predict_batch|预测张量，首维为输入批大小，其余维度由预测函数决定。
+predict_batches|按输入顺序逐批产出预测张量，每批保留原批大小。
+blend ModelEnsemble.__call__|加权平均张量，保留对齐后预测的形状、类型、设备和分数空间。
+ensemble|按首条记录的 ID 顺序返回融合预测记录，provenance 为 ensemble。
+vote|形状为 labels.shape[1:] 的 int64 张量，每个位置取票数最多的类别。
+predictions load_predictions|含 ids、values（每个 ID 一行）、space、classes、provenance 的预测字典。
+save_predictions|无返回值。将校验后的记录写入检查点的 state['predictions']。
+pad_collate|返回 (padded, lengths)。输入 [L_i, ...] 尾部补零为 [B, max(L_i), ...]，原长度为形状 [B] 的 int64 向量。
+batch_to|张量移到目标设备后的嵌套批次，其他字段不变。
+make_loader|完整数据集或指定子集的 DataLoader。显式传入的 generator 优先于 seed。
+duplicates|重复 ID 到其所有零基位置的字典，无重复时为空。
+inspect_dataset|含行数 count、排序后的列名 columns 和 SHA-256 摘要 fingerprint 的字典。
+save_manifest|无返回值。将各行和校验信息写入清单文件。
+load_manifest|已校验的行字典列表，保留保存时的顺序。
+tensor_stats|所有元素的 mean、std（总体标准差）、minimum、maximum，均为浮点数。
+IndexedDataset.__len__|样本 ID 数量。
+IndexedDataset.__getitem__|该位置的 (样本 ID, 原始样本) 二元组。
+weighted_sampler|有放回抽取 count 个索引的 WeightedRandomSampler，默认抽取 len(weights) 次。
+balanced_sampler|按类别频率倒数有放回抽取 len(labels) 个索引的 WeightedRandomSampler。
+hard_negatives|按分数降序排列的原始索引，形状为 [k] 的 int64 向量，同分保持输入顺序。
+split_indices|每折一个零基验证索引列表，每个样本恰好出现一次。
+stratified_split|两个已排序且互斥的索引列表，依次为训练集、留出集。
+cross_validation|每折一个 (训练索引, 验证索引) 二元组，两组索引互为补集。
+assemble_oof OOFCollector.finalize|按预期 ID 顺序排列的预测字典。缺失预测时抛出 ValueError。
+OOFCollector.add|无返回值。检查折号和重复项后按 ID 保存该批预测。
+find_threshold|返回 (最优阈值, 目标值)，目标值按分数大于等于阈值计算。
+calibrate|按 query 顺序返回每个分数对应的校准概率。
+error_cases|按 expected 顺序返回 differs 判定为不同的 ID 列表。
+compare_predictions|按左侧样本顺序返回 (相同 ID 列表, 不同 ID 列表)。
+summarize|包含 mean、median、std（总体标准差）、minimum、maximum 的字典。
+compare_experiments|每对 after[key] 减 before[key] 的均值、中位数、总体标准差、最小值和最大值。
+confidence_interval|均值的 Student t 置信区间，依次为下限和上限。
+benchmark|返回 device、warmup、repeats、batch_size、median_ms、mean_ms 和 samples_per_second。计时不含预热。
+profile|含 operators、flops、macs、未计数算子名 uncounted 和 partial=True 的字典。CPU 时间为微秒，内存为字节。
+get_model_flops|单次前向传播的 FLOP 估计整数，不含未计数算子。
+model_summary|返回 parameters 总参数量、trainable 可训练参数量和按参数名索引的 shapes。共享参数只统计一次。
+memory_stats|单位为字节。CUDA 返回 allocated、reserved 和 peak，其他设备返回进程 rss。
+grad_cam|形状 [N, H, W] 的非负张量，每个样本对应一幅未归一化的热图。
+graph|包含指定有向边的 Graphviz Digraph 对象，可直接渲染。
+image_grid ErrorGallery.render|按指定顺序排列图像网格的 Matplotlib Figure 对象。
+confusion_matrix|带坐标轴标签的混淆矩阵 Matplotlib Figure 对象。
+training_curves|每组历史记录对应一条曲线的 Matplotlib Figure 对象。
+overlay|叠加指定标注的 Matplotlib Figure 对象。
+TensorAverage.reset|无返回值。清空 values 并将 count 归零。
+TensorAverage.update|无返回值。更新 values 和 count，整数缓冲区取最新快照。
+TensorAverage.state_dict|包含 values 副本、count 和 decay 的字典。
+TensorAverage.load_state_dict|无返回值。恢复平均张量和更新次数。
+create_optimizer|绑定传入参数或参数组的优化器实例。
+create_scheduler|绑定该优化器的调度器实例。
+warmup_factor|浮点学习率系数。预热结束或 total 为零时为 1.0。
+gradient_norms GradientMonitor.step|参数名到梯度 L2 范数的字典，无梯度时对应 None。
+clip_gradients_ clip_grad_norm|返回裁剪前的总 L2 范数，若有缩放则先还原。梯度原地修改。
+accumulation_step|返回 (损失系数, 是否更新)。系数为实际窗口长度的倒数，窗口最后一个微批次返回 True。
+parameter_groups|按层和衰减策略返回优化器参数组列表，每组含 params、lr、weight_decay。
+move_optimizer_state_|无返回值。将 optimizer.state 中的嵌套张量移到目标设备。
+FocalLoss.forward focal_loss|reduction='none' 时返回 [N, ...] 张量，否则返回求和或平均后的标量张量。
+DiceLoss.forward dice_loss|按样本和通道平均后的软 Dice 损失标量张量。
+MultiTaskLoss.forward|根据各任务可学习的对数方差合并的标量张量。
+combine_losses|与每项输入损失同形状的加权和张量。
+reduce_loss|none 返回逐元素张量，sum 和 mean 返回标量张量。
+giou_loss|对齐框对的平均 GIoU 损失标量张量。
+contrastive_loss|两个方向对比损失平均后的标量张量。
+triplet_loss|三元组间隔损失的平均值，标量张量。
+_AverageCallback.step|本次快照参与平均时返回 True。跳过更新或未到更新时机时返回 False。
+_AverageCallback.reset|无返回值。清空平均值并将上次更新编号重置为 -1。
+_AverageCallback.state_dict|含 start、every、last 和嵌套平均状态 average 的字典。
+_AverageCallback.load_state_dict|无返回值。恢复平均值和上次更新编号。
+ModelCheckpoint.reset|无返回值。清空内存记录，保留已有文件。
+ModelCheckpoint.state_dict|含 mode、k 和步数到分数映射 kept 副本的字典。
+ModelCheckpoint.load_state_dict|无返回值。恢复保留的分数，不加载模型权重。
+ModelCheckpoint.step|入选时返回保存路径并删除被淘汰的文件，否则返回 None。
+OnExceptionCheckpoint.capture|上下文值为 None。异常时尝试保存并重新抛出原异常。保存失败的异常记录在 save_error。
+RichModelSummary.show|无返回值。打印分层参数表和总参数量，同步到已配置的任务日志。
+ProgressBar.step|无返回值。启用时更新显示的计数。
+ProgressBar.close|无返回值。停止运行中的手动进度显示。
+ProgressBar.display|上下文内返回当前进度条。退出时恢复日志过滤器。
+ProgressBar.begin_epoch|无返回值。设置轮次、学习率并清空上一轮的分数。
+ProgressBar.wrap|按输入顺序逐个产出原始批次，不修改内容。
+ProgressBar.record|无返回值。启用时暂存 train 和 val 分数供轮次汇总，其他阶段直接输出。
+ProgressBar.end_epoch|无返回值。关闭进度条，启用时打印轮次汇总。
+ProgressBar.show_checkpoint|无返回值。只显示路径，不保存文件。
+CSVLogger.log|无返回值。追加一行数据，新文件同时写入表头。
+SwanLabLogger.log|无返回值。向实验记录数据，同一步最多记录一次 epoch。
+SwanLabLogger.close|无返回值。调用方传入的实验保持打开。
+TensorBoardLogger.log|无返回值。在该步为每个键写入一个标量事件。
+TensorBoardLogger.close|无返回值。刷新写入器，只关闭当前记录器创建的实例。
+WandBLogger.log|无返回值。将该步的值发送给传入的实验。
+CallbackManager.add|无返回值。按唯一名称注册回调。
+CallbackManager.emit|按执行顺序返回回调名到执行结果的字典，包含结果为 None 的回调。
+CallbackManager.state_dict|以有状态回调名为键的状态字典深拷贝。
+CallbackManager.load_state_dict|无返回值。原地恢复各回调，失败时尝试回滚。
+LearningRateMonitor.step|按 group_0、group_1 等分组名返回当前学习率字典。
+DeviceStatsMonitor.step|采样时返回时间戳 time（Unix 秒）和 memory_stats 的字节数，其他步返回 None。
+TerminateOnNaN.step|存在非有限值时返回 True，否则返回 False。开启 raise_error 后遇到非有限值抛出 FloatingPointError。
+BatchSizeFinder.find|返回 (最大可用批大小, 试验结果字典)。字典记录各批大小是否可用，全部失败时最大值为 None。
+GradientAccumulationScheduler.step|返回不晚于 window_start 的最近调度点的梯度累积步数。
+Timer.start|无返回值。设置或重置计时起点。
+Timer.stop|返回耗时秒数并清除计时起点，下次需重新启动。
+ProfilerCallback.step|无返回值。按窗口启动、推进或停止传入的分析器。
+ProfilerCallback.close|无返回值。停止正在运行的分析器并清除运行标志。
+EarlyStopping.reset|无返回值。清空最佳值、等待计数和停止标志。
+EarlyStopping.step|超过容忍次数时返回 True，此后一直返回 True，直至重置。
+EarlyStopping.state_dict|包含配置、最佳值、最佳步数、未改善次数和停止标志的字典。
+EarlyStopping.load_state_dict|无返回值。原地恢复早停状态。
+Callback.on_start|默认返回 None。重写方法的返回值由 CallbackManager.emit 收集。
+Callback.on_batch_end|默认返回 None。重写方法的返回值由 CallbackManager.emit 收集。
+Callback.on_update|默认返回 None。重写方法的返回值由 CallbackManager.emit 收集。
+Callback.on_validation_end|默认返回 None。重写方法的返回值由 CallbackManager.emit 收集。
+Callback.on_epoch_end|默认返回 None。重写方法的返回值由 CallbackManager.emit 收集。
+Callback.on_exception|默认返回 None。重写方法的返回值由 CallbackManager.emit 收集。
+Callback.on_end|默认返回 None。重写方法的返回值由 CallbackManager.emit 收集。

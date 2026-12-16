@@ -14,7 +14,18 @@ from .checkpoint import PathLike, load_checkpoint
 
 
 def load_pretrained(model: nn.Module, source: PathLike | Mapping[str, Any]) -> dict[str, list[str]]:
-    """Load matching tensors, preferring exact keys over removing wrapper prefixes."""
+    """Load matching tensors, preferring exact keys over removing wrapper prefixes.
+
+    Args:
+        model: Model whose weights will be loaded or saved.
+        source: Path or mapping with raw weights, state_dict, model_state_dict or model. Exact
+            keys take priority before stripping module. and _orig_mod. prefixes.
+
+    Returns:
+        Four sorted key lists. loaded names the tensors copied into the model, missing lists
+        absent target keys, mismatched lists target keys with different shapes, and unexpected
+        lists unknown source keys. At least one tensor must match.
+    """
     raw = (
         source
         if isinstance(source, Mapping)
@@ -69,7 +80,24 @@ def training_state(
     scaler: Any = None,
     generator: torch.Generator | None = None,
 ) -> dict[str, Any]:
-    """Collect state for immediate use with save_checkpoint or ModelCheckpoint."""
+    """Collect state for immediate use with save_checkpoint or ModelCheckpoint.
+
+    Args:
+        model: Model whose weights will be loaded or saved.
+        optimizer: Optimizer bound to model parameters. Keep parameter group order unchanged on
+            resume.
+        epoch: Nonnegative epoch to start from on resume. No increment is applied.
+        scheduler: Optional learning rate scheduler. Construct it with the optimizer before
+            resuming.
+        scaler: Optional AMP GradScaler instance.
+        generator: Independent generator supplied to DataLoader. Its state will be saved and
+            restored.
+
+    Returns:
+        A mapping with epoch, model, optimizer and rng plus any supplied scheduler, scaler and
+        generator states. Save it immediately because state tensors may share storage with the
+        live model.
+    """
     if type(epoch) is not int or epoch < 0:
         raise ValueError("epoch must be a nonnegative integer")
     state: dict[str, Any] = {
@@ -96,7 +124,25 @@ def resume_training(
     generator: torch.Generator | None = None,
     restore_rng: bool = True,
 ) -> dict[str, int]:
-    """Restore a checkpoint from training_state and return the next epoch and step."""
+    """Restore training components from a GrayAI checkpoint.
+
+    Args:
+        path: Path to training_state saved by save_checkpoint.
+        model: Model whose weights will be loaded or saved.
+        optimizer: Optimizer bound to model parameters. Keep parameter group order unchanged on
+            resume.
+        scheduler: Optional learning rate scheduler. Construct it with the optimizer before
+            resuming.
+        scaler: Optional AMP GradScaler instance.
+        generator: Independent generator supplied to DataLoader. Its state will be saved and
+            restored.
+        restore_rng: Restore global random states. This does not affect the explicitly supplied
+            generator.
+
+    Returns:
+        A dictionary containing epoch and step exactly as saved, with no increment. The model,
+        optimizer and supplied components are restored in place.
+    """
     checkpoint = load_checkpoint(path)
     state = checkpoint["state"]
     if type(state.get("epoch")) is not int or state["epoch"] < 0:

@@ -20,6 +20,12 @@
   </dl>
 </div>
 {% endif %}
+{% if item.output %}
+<div class="param-list">
+  <h3>{{ t('产出值','Yields') if item.yields else t('返回值','Returns') }}</h3>
+  <p>{{ t(*item.output) }}</p>
+</div>
+{% endif %}
 {%- endmacro %}
 {% macro icon(name) -%}
 <svg class="icon" aria-hidden="true"><use href="#i-{{ name }}"/></svg>

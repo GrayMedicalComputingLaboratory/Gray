@@ -15,13 +15,13 @@ def terminal_environment(monkeypatch):
     monkeypatch.setenv("TERM", "xterm-256color")
 
 
-def make_console(terminal=False):
+def make_console(terminal=False, legacy_windows=False):
     console = pytest.importorskip("rich.console").Console
     return console(
         file=StringIO(),
         force_terminal=terminal,
         force_interactive=terminal,
-        legacy_windows=False,
+        legacy_windows=legacy_windows,
         color_system="standard" if terminal else None,
         no_color=False,
         width=160,
@@ -49,8 +49,9 @@ def test_model_summary_depth_and_counts(depth):
         assert re.search(r"head .*Linear.*1,024", output)
 
 
-def test_model_summary_job_log(tmp_path, monkeypatch):
-    console = make_console(terminal=True)
+@pytest.mark.parametrize("legacy_windows", [False, True])
+def test_model_summary_job_log(tmp_path, monkeypatch, legacy_windows):
+    console = make_console(terminal=True, legacy_windows=legacy_windows)
     path = tmp_path / "training.log"
     job = logging.FileHandler(path, encoding="utf-8", delay=True)
     job.name = "file"

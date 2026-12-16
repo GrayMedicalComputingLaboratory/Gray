@@ -24,7 +24,9 @@ mask = tta(torch.sigmoid, image, mode="2d", space="probabilities")
 assert mask.shape == image.shape
 ```
 
-## 升级到 0.4.0
+## 升级到 0.4.1
+
+通过 `help(seed_everything)` 或中英文 API 文档查看输入参数、返回值和对现有对象的修改。
 
 - 将 `spatial_tta` 的导入和调用改为 `tta`。通过 `mode` 选择 `"2d"`、`"2.5d"` 或 `"3d"`。原有的自定义 `views` 调用继续可用，省略 `mode` 即可。
 - 可以从 `grayai` 直接导入 `seed_everything`。若已安装 NumPy，默认会设置其全局随机种子。要保留当前状态，传入 `numpy=False`。

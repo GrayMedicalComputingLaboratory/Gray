@@ -10,6 +10,15 @@ from grayai.utils import optional
 
 
 def model_summary(module: torch.nn.Module) -> dict[str, Any]:
+    """Report total and trainable parameter counts and the shape of each named parameter.
+
+    Args:
+        module: PyTorch model to inspect for total and trainable parameter counts and shapes.
+
+    Returns:
+        A dictionary with total parameters, trainable count and shapes keyed by parameter name.
+        Shared parameters are counted once.
+    """
     params = dict(module.named_parameters())
     return {
         "parameters": sum(p.numel() for p in params.values()),
@@ -19,6 +28,15 @@ def model_summary(module: torch.nn.Module) -> dict[str, Any]:
 
 
 def memory_stats(device: str = "cpu") -> dict[str, int]:
+    """Read process RSS or CUDA memory counters in bytes. CPU stats require the profiling extra.
+
+    Args:
+        device: Device to query for memory usage, such as cpu or cuda:0.
+
+    Returns:
+        Byte counts for CUDA allocated, reserved and peak allocated memory, or process rss for
+        non-CUDA devices.
+    """
     if torch.device(device).type == "cuda":
         return {
             "allocated": torch.cuda.memory_allocated(device),

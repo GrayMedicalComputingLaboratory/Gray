@@ -24,9 +24,28 @@ def tta(
 ) -> Tensor:
     """Average the original prediction with aligned test-time views.
 
-    Without custom views, use 2D by default, 2.5D for ordered slice stacks,
-    or 3D for volumes. Custom (transform, inverse) pairs replace the presets.
-    Classification scores skip all inverses. Call model.eval() before inference.
+    Call model.eval() before inference. All aligned predictions must share shape, dtype and
+    device.
+
+    Args:
+        predict: Predictor applied to each augmented view. Spatial 3D predictions must preserve
+            the batch size and the D, H, W grid.
+        batch: Use […, H, W] for 2D, [B, K, H, W] or [B, C, K, H, W] for 2.5D, and [B, C, D, H,
+            W] for 3D. K counts slices.
+        views: Custom (transform, inverse) pairs replace built-in views. Omit mode when supplying
+            views. The original prediction is always included. An empty list predicts only the
+            original.
+        mode: Defaults to 2d without custom views. 2d uses a horizontal flip and a 90° rotation.
+            2.5d applies them to all slices in order. 3d adds height and depth flips.
+        classification: Use True to average class scores directly. Leave False for spatial
+            outputs such as masks to undo each transform before averaging.
+        space: Choose logits, probabilities or values. Averaging uses the supplied scale
+            directly. Probabilities must be in [0, 1].
+
+    Returns:
+        A floating tensor matching the original prediction's shape, dtype, device and score
+        space. For example, class scores retain [B, C] and 3D masks retain [B, C, D, H, W] or [B,
+        D, H, W]. Every aligned view and the original have equal weight.
     """
     if views is not None and mode is not None:
         raise ValueError("choose either mode or custom views")

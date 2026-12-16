@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "grayai"
-version = "0.4.0"
+version = "0.4.1"
 description = "Independent PyTorch engineering utilities"
 requires-python = ">=3.10"
 dependencies = ["torch>=2.6", "packaging>=23"]

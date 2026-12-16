@@ -12,24 +12,87 @@ class Callback:
     priority: int = 0
 
     def on_start(self, **event: Any) -> Any:
+        """Handle training startup.
+
+        Args:
+            **event: Event fields passed through emit, such as step or metrics. The training loop
+                defines the keys.
+
+        Returns:
+            None by default. CallbackManager.emit collects any result returned by an override.
+        """
         return None
 
     def on_batch_end(self, **event: Any) -> Any:
+        """Handle a completed batch.
+
+        Args:
+            **event: Event fields passed through emit, such as step or metrics. The training loop
+                defines the keys.
+
+        Returns:
+            None by default. CallbackManager.emit collects any result returned by an override.
+        """
         return None
 
     def on_update(self, **event: Any) -> Any:
+        """Handle an optimizer update.
+
+        Args:
+            **event: Event fields passed through emit, such as step or metrics. The training loop
+                defines the keys.
+
+        Returns:
+            None by default. CallbackManager.emit collects any result returned by an override.
+        """
         return None
 
     def on_validation_end(self, **event: Any) -> Any:
+        """Handle completion of validation.
+
+        Args:
+            **event: Event fields passed through emit, such as step or metrics. The training loop
+                defines the keys.
+
+        Returns:
+            None by default. CallbackManager.emit collects any result returned by an override.
+        """
         return None
 
     def on_epoch_end(self, **event: Any) -> Any:
+        """Handle a completed epoch.
+
+        Args:
+            **event: Event fields passed through emit, such as step or metrics. The training loop
+                defines the keys.
+
+        Returns:
+            None by default. CallbackManager.emit collects any result returned by an override.
+        """
         return None
 
     def on_exception(self, **event: Any) -> Any:
+        """Handle a training exception.
+
+        Args:
+            **event: Event fields passed through emit, such as step or metrics. The training loop
+                defines the keys.
+
+        Returns:
+            None by default. CallbackManager.emit collects any result returned by an override.
+        """
         return None
 
     def on_end(self, **event: Any) -> Any:
+        """Handle the end of training.
+
+        Args:
+            **event: Event fields passed through emit, such as step or metrics. The training loop
+                defines the keys.
+
+        Returns:
+            None by default. CallbackManager.emit collects any result returned by an override.
+        """
         return None
 
 
@@ -42,7 +105,18 @@ class CallbackManager:
     def add(
         self, name: str, callback: Any, *, priority: int | None = None, event: str | None = None
     ) -> None:
-        """Bind a standalone step method to an event or discover named hooks."""
+        """Bind a standalone step method to an event or discover named hooks.
+
+        Args:
+            name: Unique nonempty callback name used as its state key.
+            callback: Object implementing on_* hooks, or a step method when event is specified.
+            priority: Higher values run first. Falls back to the callback’s priority attribute or
+                zero.
+            event: Bind step to one on_* event. Omit to dispatch by hook name.
+
+        Returns:
+            None. Registers the callback under its unique name.
+        """
         if not name or name in self._entries:
             raise ValueError("invalid or duplicate callback name")
         if event is not None and (
@@ -60,6 +134,17 @@ class CallbackManager:
         )
 
     def emit(self, event: str, **kwargs: Any) -> dict[str, Any]:
+        """Dispatch a lifecycle event.
+
+        Args:
+            event: Name of the event to dispatch, such as on_batch_end.
+            **kwargs: Keyword arguments passed to every matching hook. Keys must match their
+                signatures.
+
+        Returns:
+            A dictionary of hook results keyed by callback name in execution order, including
+            None results.
+        """
         if not event.startswith("on_"):
             raise ValueError("expected on_* event")
         result = {}
@@ -74,6 +159,11 @@ class CallbackManager:
         return result
 
     def state_dict(self) -> dict[str, Any]:
+        """Collect state for checkpointing.
+
+        Returns:
+            Deep copies of state dictionaries keyed by stateful callback name.
+        """
         return {
             name: deepcopy(cb.state_dict())
             for name, (_, cb, _) in self._entries.items()
@@ -81,6 +171,15 @@ class CallbackManager:
         }
 
     def load_state_dict(self, state: dict[str, Any]) -> None:
+        """Restore the registered callbacks.
+
+        Args:
+            state: State by callback name, with keys matching all registered stateful callbacks.
+
+        Returns:
+            None. Restores registered callbacks in place and attempts rollback if a callback
+            fails.
+        """
         previous = self.state_dict()
         if previous.keys() != state.keys():
             raise ValueError("callback names differ")

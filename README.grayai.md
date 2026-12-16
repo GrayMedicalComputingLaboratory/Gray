@@ -24,7 +24,9 @@ mask = tta(torch.sigmoid, image, mode="2d", space="probabilities")
 assert mask.shape == image.shape
 ```
 
-## Upgrade to 0.4.0
+## Upgrade to 0.4.1
+
+Use `help(seed_everything)` or the bilingual API reference to check arguments, return values and side effects.
 
 - Replace `spatial_tta` imports and calls with `tta`. Choose `mode="2d"`, `"2.5d"` or `"3d"`. Existing custom `views` still work when you omit `mode`.
 - Import `seed_everything` directly from `grayai`. It now seeds NumPy when installed. Pass `numpy=False` to preserve its global random state.

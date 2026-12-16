@@ -82,10 +82,31 @@ def parameters(node, docs):
     return rows
 
 
-def describe(node, definitions, docs):
+def output_translations():
+    outputs = {}
+    for line in read(HERE / "outputs.zh.txt").splitlines():
+        keys, description = line.split("|")
+        for key in keys.split():
+            if key in outputs or not description.strip():
+                raise PluginError(f"Duplicate or empty output translation for {key}")
+            outputs[key] = description
+    return outputs
+
+
+def describe(node, definitions, docs, outputs):
     if isinstance(node, ast.FunctionDef):
+        doc = ast.get_docstring(node) or ""
+        section = "Yields" if "Yields:\n" in doc else "Returns"
+        result = doc.partition(section + ":\n")[2].split("\n\n")[0]
+        if not result.strip() or node.doc_key not in outputs:
+            raise PluginError(f"Missing bilingual output for {node.doc_key}")
         return dict(
-            sig=signature(node), source=node.source, params=parameters(node, docs), methods=[]
+            sig=signature(node),
+            source=node.source,
+            params=parameters(node, docs),
+            output=(outputs[node.doc_key], " ".join(result.split())),
+            yields=section == "Yields",
+            methods=[],
         )
 
     def methods(cls):
@@ -103,7 +124,7 @@ def describe(node, definitions, docs):
         "source": node.source,
         "params": parameters(constructor, docs),
         "methods": [
-            describe(method, definitions, docs)
+            describe(method, definitions, docs, outputs)
             for name, method in members.items()
             if not name.startswith("_") or name in {"__getitem__", "__len__", "__call__"}
         ],
@@ -148,6 +169,7 @@ def exports(domain):
 
 def catalog():
     docs = parameter_docs()
+    outputs = output_translations()
     modules = {}
     for line in read(HERE / "catalog.txt").splitlines():
         if line.startswith("["):
@@ -179,7 +201,7 @@ def catalog():
         if set(names) != entries.keys():
             raise PluginError(f"Check translations for {key}: {set(names) ^ entries.keys()}")
         for name, entry in entries.items():
-            entry.update(describe(definitions[name], definitions, docs))
+            entry.update(describe(definitions[name], definitions, docs, outputs))
             entry["kind"] = "class" if isinstance(definitions[name], ast.ClassDef) else "def"
             entry["id"] = f"grayai.{key}.{name}"
     return modules

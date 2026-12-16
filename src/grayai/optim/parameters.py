@@ -20,6 +20,21 @@ def parameter_groups(
     weight_decay: float = 0.0,
     no_decay: Iterable[str] = (),
 ) -> list[dict[str, Any]]:
+    """Group parameters by layer ID and weight decay. Lower layer IDs receive more learning-rate
+    decay. Duplicate parameters are rejected.
+
+    Args:
+        named: Nonempty name and tensor pairs. Both names and tensors must be unique.
+        lr: Nonnegative base learning rate for the highest layer.
+        layer_ids: Nonnegative layer index for every parameter name. All default to layer zero.
+        decay: Learning rate multiplier per layer below the highest, in (0, 1].
+        weight_decay: Nonnegative weight decay applied to parameter groups.
+        no_decay: Exact names from named to exempt from weight decay.
+
+    Returns:
+        A list of optimizer groups with params, lr and weight_decay for each layer and decay
+        policy.
+    """
     items = list(named)
     names = {n for n, _ in items}
     layers = layer_ids if layer_ids is not None else dict.fromkeys(names, 0)
@@ -46,5 +61,14 @@ def parameter_groups(
 
 
 def move_optimizer_state_(optimizer: torch.optim.Optimizer, device: str) -> None:
+    """Move tensors nested in optimizer state to a target device in place.
+
+    Args:
+        optimizer: Optimizer whose state tensors will be moved in place.
+        device: Destination device for tensors, such as cpu or cuda:0.
+
+    Returns:
+        None. Replaces nested tensors in optimizer.state with tensors on the target device.
+    """
     for key, value in optimizer.state.items():
         optimizer.state[key] = map_tensors(value, lambda t: t.to(device))

@@ -2,6 +2,11 @@
 
 <!-- towncrier release notes start -->
 
+## 0.4.1
+
+- Document inputs, return values, yielded items and in-place changes in the public Python API and bilingual reference.
+- Match Rich model summary table borders between the Windows console and the job log.
+
 ## 0.4.0
 
 - **Breaking change** — Replace imports and calls of `spatial_tta` with `tta`. Existing positional custom views still work. Choose a spatial mode or pass custom views.

@@ -9,7 +9,11 @@ from torch import Tensor
 
 
 class TensorAverage:
-    """SWA when decay is None, otherwise EMA. Copy integer buffers verbatim."""
+    """SWA when decay is None, otherwise EMA. Copy integer buffers verbatim.
+
+    Args:
+        decay: Weight of the previous average in [0, 1). Use None for an arithmetic mean.
+    """
 
     def __init__(self, decay: float | None = None):
         if decay is not None and not 0 <= decay < 1:
@@ -18,11 +22,26 @@ class TensorAverage:
         self.reset()
 
     def reset(self) -> None:
+        """Discard the accumulated averages.
+
+        Returns:
+            None. Clears values and resets count to zero.
+        """
         self.count = 0
         self.values: dict[str, Tensor] = {}
 
     @torch.no_grad()
     def update(self, state: dict[str, Tensor]) -> None:
+        """Incorporate one snapshot into the averages.
+
+        Args:
+            state: Current model tensors. Keys, shapes, dtypes and devices must match across
+                updates.
+
+        Returns:
+            None. Updates values and count in place, copying integer buffers from the latest
+            snapshot.
+        """
         if not state or (
             self.count
             and (
@@ -44,6 +63,11 @@ class TensorAverage:
         self.count += 1
 
     def state_dict(self) -> dict[str, Any]:
+        """Export the averaging state.
+
+        Returns:
+            A dictionary with cloned values, count and decay.
+        """
         return {
             "values": {k: x.clone() for k, x in self.values.items()},
             "count": self.count,
@@ -51,6 +75,14 @@ class TensorAverage:
         }
 
     def load_state_dict(self, state: dict[str, Any]) -> None:
+        """Restore a compatible averaging state.
+
+        Args:
+            state: State returned by state_dict() from an instance with matching settings.
+
+        Returns:
+            None. Replaces the stored averages and update count.
+        """
         n, values = state["count"], state["values"]
         if (
             state["decay"] != self.decay
@@ -65,7 +97,11 @@ class TensorAverage:
 
 
 class ModelEMA(TensorAverage):
-    """Maintain detached, exponentially averaged named tensors after successful updates."""
+    """Maintain detached, exponentially averaged named tensors after successful updates.
+
+    Args:
+        decay: Weight of the previous average in [0, 1). Larger values smooth updates more.
+    """
 
     def __init__(self, decay: float = 0.999):
         super().__init__(decay)

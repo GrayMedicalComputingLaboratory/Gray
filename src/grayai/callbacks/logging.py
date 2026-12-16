@@ -34,21 +34,40 @@ def _log_report(console: Any, content: Any) -> None:
                 else:
                     buffer = StringIO()
                     optional("rich.console", "progress").Console(
-                        file=buffer, width=console.width, force_terminal=False, color_system=None
+                        file=buffer,
+                        width=console.width,
+                        force_terminal=False,
+                        color_system=None,
+                        legacy_windows=console.legacy_windows,
                     ).print(content)
                     plain = buffer.getvalue().rstrip("\n")
             handler.handle(logging.LogRecord(__name__, logging.INFO, __file__, 0, plain, (), None))
 
 
 class RichModelSummary:
-    """Show per-module parameter counts and a deduplicated model total."""
+    """Show per-module parameter counts and a deduplicated model total.
+
+    Args:
+        max_depth: Number of module levels to display. Use 1 for direct children, 0 for the total
+            alone, or a negative value for all levels.
+        console: Rich Console for the table. Omit to use the default Rich console.
+    """
 
     def __init__(self, max_depth: int = 1, *, console: Any = None):
         self.max_depth = max_depth
         self.console = console
 
     def show(self, model: torch.nn.Module) -> None:
-        """Include frozen parameters and count shared weights once in the total."""
+        """Include frozen parameters and count shared weights once in the total.
+
+        Args:
+            model: PyTorch model to inspect. Each row includes the module’s descendants. No
+                forward pass is needed.
+
+        Returns:
+            None. Prints a layer table and the total parameter count, mirroring it to the
+            configured job log.
+        """
         console = (
             self.console if self.console is not None else optional("rich", "progress").get_console()
         )
@@ -71,7 +90,17 @@ class RichModelSummary:
 
 
 class ProgressBar:
-    """Rich training display with one permanent summary per epoch."""
+    """Rich training display with one permanent summary per epoch.
+
+    Args:
+        total: Total units for manual step calls. Use None to hide the percentage for an unknown
+            total.
+        enabled: Enable progress and summary output. Disabling it avoids loading Rich.
+        objective: Metric name to highlight in red. Use None to disable this emphasis.
+        monitor: Metric name to highlight in green. A leading val/ is stripped.
+        live: Show live progress. Epoch summaries remain available when disabled.
+        console: Rich Console for output. One is created when omitted.
+    """
 
     def __init__(
         self,
@@ -128,7 +157,14 @@ class ProgressBar:
         return title
 
     def step(self, completed: int) -> None:
-        """Set an absolute count for callers that manage the loop themselves."""
+        """Set an absolute count for callers that manage the loop themselves.
+
+        Args:
+            completed: Absolute number of units completed so far.
+
+        Returns:
+            None. Updates the displayed count when enabled.
+        """
         if (
             not self.enabled
             or not self.live
@@ -144,13 +180,26 @@ class ProgressBar:
         self.bar.update(self.task, completed=completed)
 
     def close(self) -> None:
+        """Close the manual progress bar.
+
+        Returns:
+            None. Stops the manual progress display if active.
+        """
         if self.bar is not None:
             self.bar.stop()
             self.bar = None
 
     @contextmanager
     def display(self, fold: int | None = None, parallel: bool = False) -> Iterator[ProgressBar]:
-        """Temporarily suppress duplicate epoch details on the console and job log."""
+        """Temporarily suppress duplicate epoch details on the console and job log.
+
+        Args:
+            fold: Fold number shown in the progress title. Omit to hide the prefix.
+            parallel: Suppress live bars when parallel jobs share a terminal.
+
+        Yields:
+            This progress bar for the duration of the context. Log filters are restored on exit.
+        """
         if not self.enabled:
             yield self
             return
@@ -188,14 +237,33 @@ class ProgressBar:
             self._results.clear()
 
     def begin_epoch(self, epoch: int, total: int, lr: float) -> None:
-        """Use a zero-based epoch index."""
+        """Initialize the display for a new epoch.
+
+        Args:
+            epoch: Zero-based epoch index, displayed starting at one.
+            total: Total epochs planned for this training run.
+            lr: Learning rate shown in the epoch summary.
+
+        Returns:
+            None. Sets the epoch label and learning rate and clears previous scores.
+        """
         self.close()
         self._epoch = f"Epoch {epoch + 1:02d}/{total:02d}"
         self._lr = lr
         self._results.clear()
 
     def wrap(self, batches: Iterable[_T], total: int | None, label: str) -> Iterator[_T]:
-        """Leave the outer display in place during mid-epoch validation."""
+        """Leave the outer display in place during mid-epoch validation.
+
+        Args:
+            batches: Iterable of batches to track and yield unchanged.
+            total: Number of batches in this stage. Pass None if unknown.
+            label: Progress bar label, such as train or val.
+
+        Yields:
+            Each original batch in input order. Progress tracking leaves batch contents
+            unchanged.
+        """
         if (
             not self.enabled
             or not self.live
@@ -220,6 +288,17 @@ class ProgressBar:
         _log_report(self.console, line)
 
     def record(self, stage: str, scores: Mapping[str, float]) -> None:
+        """Report scores for one stage.
+
+        Args:
+            stage: Use train or val to collect results for the epoch summary. Other stages print
+                immediately.
+            scores: Metric names and values. Keys ending in _best are skipped.
+
+        Returns:
+            None. Stores train and val scores for the epoch summary and reports other stages
+            immediately when enabled.
+        """
         if not self.enabled:
             return
         values = self._text()
@@ -243,6 +322,15 @@ class ProgressBar:
             )
 
     def end_epoch(self, seconds: float, best: bool = False) -> None:
+        """Finish the current epoch.
+
+        Args:
+            seconds: Elapsed time for the epoch in seconds.
+            best: Mark this epoch as the best so far.
+
+        Returns:
+            None. Closes the bar and prints the epoch summary when enabled.
+        """
         self.close()
         if not self.enabled:
             return
@@ -259,6 +347,14 @@ class ProgressBar:
         self._report(line)
 
     def show_checkpoint(self, path: str | Path) -> None:
+        """Display a checkpoint location.
+
+        Args:
+            path: Checkpoint path to display in the log.
+
+        Returns:
+            None. Reports the path without saving a file.
+        """
         if self.enabled:
             self._report(
                 self._text.assemble(
@@ -271,11 +367,27 @@ RichProgressBar = ProgressBar
 
 
 class CSVLogger:
+    """Append a step and named scalars to CSV. Columns must stay consistent. The step column is
+    reserved.
+
+    Args:
+        path: CSV file for training steps and metrics.
+    """
+
     def __init__(self, path: str | Path):
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
 
     def log(self, step: int, values: dict[str, float]) -> None:
+        """Log one step to CSV.
+
+        Args:
+            step: Global step used to align this set of metrics across logs.
+            values: Scalar values keyed by metric name, for example {'loss': 0.21}.
+
+        Returns:
+            None. Appends a row and writes a header for a new file.
+        """
         if "step" in values:
             raise ValueError("reserved step")
         fields = ["step", *sorted(values)]
@@ -292,7 +404,12 @@ class CSVLogger:
 
 
 class SwanLabLogger:
-    """Log metrics to a supplied SwanLab run or create an offline run by default."""
+    """Log metrics to a supplied SwanLab run or create an offline run by default.
+
+    Args:
+        run: Existing SwanLab run managed by the caller. Omit init_options when supplying a run.
+        **init_options: Options for swanlab.init, such as project. The default mode is offline.
+    """
 
     def __init__(self, run: Any = None, **init_options: Any):
         if run is not None and init_options:
@@ -306,7 +423,15 @@ class SwanLabLogger:
         self._closed = False
 
     def log(self, step: int, values: Mapping[str, float]) -> None:
-        """Allow training and validation to share a step without duplicating epoch."""
+        """Allow training and validation to share a step without duplicating epoch.
+
+        Args:
+            step: Global step used to align this set of metrics across logs.
+            values: Scalar values keyed by metric name, for example {'loss': 0.21}.
+
+        Returns:
+            None. Forwards values to the run, logging epoch at most once per step.
+        """
         if self._closed:
             raise RuntimeError("SwanLabLogger is closed")
         metrics = dict(values)
@@ -318,13 +443,25 @@ class SwanLabLogger:
                 self._last_epoch_step = step
 
     def close(self) -> None:
-        """Finish only runs created by this logger."""
+        """Finish only runs created by this logger.
+
+        Returns:
+            None. A caller-supplied run remains open.
+        """
         if self.owned and not self._closed:
             self.run.finish()
         self._closed = True
 
 
 class TensorBoardLogger:
+    """Write scalar events to TensorBoard. close() flushes all writers and closes only owned
+    writers.
+
+    Args:
+        directory: Log directory used when creating a SummaryWriter.
+        writer: Existing writer to reuse. The logger flushes it and leaves closing to the caller.
+    """
+
     def __init__(self, directory: str | None = None, *, writer: Any = None):
         self.owned = writer is None
         if self.owned:
@@ -335,20 +472,49 @@ class TensorBoardLogger:
         self.writer = writer
 
     def log(self, step: int, values: dict[str, float]) -> None:
+        """Send scalars to TensorBoard.
+
+        Args:
+            step: Global step used to align this set of metrics across logs.
+            values: Scalar values keyed by metric name, for example {'loss': 0.21}.
+
+        Returns:
+            None. Writes one scalar event per key at this step.
+        """
         for name, value in values.items():
             self.writer.add_scalar(name, value, step)
 
     def close(self) -> None:
+        """Flush pending events.
+
+        Returns:
+            None. Flushes the writer and closes it only if created by this logger.
+        """
         self.writer.flush()
         if self.owned:
             self.writer.close()
 
 
 class WandBLogger:
+    """Log scalars to a supplied W&B run. The caller owns login, initialization and shutdown.
+
+    Args:
+        run: Initialized Weights & Biases run exposing log.
+    """
+
     def __init__(self, run: Any):
         if run is None:
             raise ValueError("supply an existing run")
         self.run = run
 
     def log(self, step: int, values: dict[str, float]) -> None:
+        """Send one step to W&B.
+
+        Args:
+            step: Global step used to align this set of metrics across logs.
+            values: Scalar values keyed by metric name, for example {'loss': 0.21}.
+
+        Returns:
+            None. Sends the values to the supplied run at this step.
+        """
         self.run.log(values, step=step)

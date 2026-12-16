@@ -21,16 +21,25 @@ def seed_everything(
     deterministic: bool | None = None,
     rank_offset: bool = False,
 ) -> torch.Generator:
-    """Seed Python, PyTorch and optionally NumPy. Return a separate CPU generator.
+    """Seed Python, PyTorch and optionally NumPy for reproducible training.
 
-    NumPy defaults to automatic detection. Pass False to keep its global state
-    untouched or True to require it. Explicit deterministic settings affect the
-    entire process. Strict mode can raise when an operation has no deterministic
-    implementation.
+    For rank-specific randomness, call after model initialization. This function never starts a
+    process group.
 
-    With rank_offset=True and an initialized process group, add the global
-    rank modulo 2**64. Use this after model initialization and pass the original
-    shared seed to DistributedSampler. This function never starts a process group.
+    Args:
+        seed: Integer from −2⁶³ to 2⁶⁴−1 used for Python, PyTorch and the returned generator.
+        numpy: None detects NumPy, True requires it and False leaves its state untouched. Only
+            global np.random is seeded, using the seed modulo 2³².
+        deterministic: None preserves existing settings. True requires deterministic algorithms
+            process-wide and disables cuDNN benchmarking. Unsupported operations may raise. False
+            clears the requirement without changing benchmarking.
+        rank_offset: Defaults to False. When True with an initialized PyTorch process group, use
+            (seed + global rank) modulo 2⁶⁴. Otherwise keep the original seed. Give
+            DistributedSampler the shared base seed.
+
+    Returns:
+        An independent CPU torch.Generator seeded with the effective seed, suitable for
+        DataLoader(generator=...). The call also seeds process-wide generators.
     """
     if isinstance(seed, bool) or not isinstance(seed, int):
         raise TypeError("seed must be an integer")
@@ -61,7 +70,15 @@ def seed_everything(
 
 
 def seed_worker(worker_id: int) -> None:
-    """Use the unique PyTorch seed assigned to this DataLoader worker."""
+    """Use the unique PyTorch seed assigned to this DataLoader worker.
+
+    Args:
+        worker_id: Worker index supplied by DataLoader. The seed itself comes from
+            torch.initial_seed().
+
+    Returns:
+        None. Seeds the worker's Python and optional NumPy generators from torch.initial_seed().
+    """
     seed = torch.initial_seed()
     random.seed(seed)
     if find_spec("numpy") is not None:
@@ -70,7 +87,15 @@ def seed_worker(worker_id: int) -> None:
 
 @contextmanager
 def temporary_seed(seed: int) -> Iterator[torch.Generator]:
-    """Restore Python and torch RNG state even if the operation fails."""
+    """Restore Python and torch RNG state even if the operation fails.
+
+    Args:
+        seed: Temporary seed for Python and PyTorch inside the context.
+
+    Yields:
+        An independent CPU generator for the context. Python and PyTorch CPU and CUDA random
+        states are restored on exit, including on exceptions. NumPy is untouched.
+    """
     state = random.getstate()
     with torch.random.fork_rng(devices=list(range(torch.cuda.device_count()))):
         try:
@@ -80,6 +105,12 @@ def temporary_seed(seed: int) -> Iterator[torch.Generator]:
 
 
 def capture_rng_state() -> dict[str, Any]:
+    """Capture Python, global NumPy when installed, PyTorch CPU and initialized CUDA random states.
+
+    Returns:
+        A checkpoint mapping containing python, cpu, cuda (an empty list before initialization)
+        and numpy when installed.
+    """
     state: dict[str, Any] = {
         "python": random.getstate(),
         "cpu": torch.get_rng_state(),
@@ -93,6 +124,15 @@ def capture_rng_state() -> dict[str, Any]:
 
 
 def restore_rng_state(state: dict[str, Any]) -> None:
+    """Restore captured generator states. CUDA states require the original device count.
+
+    Args:
+        state: Snapshot from capture_rng_state(). Restoring CUDA state requires the same device
+            count.
+
+    Returns:
+        None. Replaces process-wide random states with the captured states.
+    """
     if state["cuda"] and len(state["cuda"]) != torch.cuda.device_count():
         raise ValueError("CUDA device count changed")
     if "numpy" in state:
