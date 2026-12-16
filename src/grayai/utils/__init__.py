@@ -1,19 +1,5 @@
-"""Environment, logging and timing helpers."""
+"""Environment configuration."""
 
-from .environment import (
-    Stopwatch,
-    format_bytes,
-    get_logger,
-    optional,
-    system_info,
-    version_at_least,
-)
+from .environment import activate_env
 
-__all__ = [
-    "Stopwatch",
-    "format_bytes",
-    "get_logger",
-    "optional",
-    "system_info",
-    "version_at_least",
-]
+__all__ = ["activate_env"]

@@ -1,5 +1,17 @@
 # Component recipes
 
+## Load local environment variables
+
+Call `activate_env()` before initializing a logger or another service. It reads `.env` in the current working directory. Existing values take precedence. The log shows counts and the filename.
+
+```python
+from grayai.utils import activate_env
+
+loaded = activate_env()
+```
+
+To replace only the project name, use `activate_env(keys=["PROJECT_NAME"], override=True)`. Changes apply to the current process and its future children. Shell commands and variable references stay literal.
+
 ## Reproducible batch order
 
 Use the CPU generator returned by `seed_everything` for shuffling. `seed_worker` seeds Python and optional NumPy in each worker from its PyTorch seed.

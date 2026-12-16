@@ -1,110 +1,55 @@
-"""GrayAI utils environment utilities."""
+"""Load local project settings into the current process."""
 
 from __future__ import annotations
 
 import logging
-import platform
-import time
-from collections.abc import Callable
-from importlib import import_module, metadata
-from types import ModuleType
+import os
+from collections.abc import Iterable
+from pathlib import Path
 
-import torch
+from dotenv import dotenv_values
 
 
-def optional(name: str, extra: str) -> ModuleType:
-    """Load an optional provider while preserving internal import failures.
-
-    Args:
-        name: Python module path to import, for example rich.console.
-        extra: GrayAI extra to suggest when the module is missing, such as progress.
-
-    Returns:
-        The imported Python module. A missing provider raises ModuleNotFoundError with the extra
-        to install.
-    """
-    try:
-        return import_module(name)
-    except ModuleNotFoundError as e:
-        if e.name != name.split(".")[0]:
-            raise
-        raise ModuleNotFoundError(f"Install grayai[{extra}] to use {name}", name=e.name) from e
-
-
-def system_info() -> dict[str, str]:
-    """Collect software versions for experiment logs.
-
-    Returns:
-        A string dictionary with python, system, torch and cuda. The cuda value
-        describes the PyTorch build and is "None" for a CPU-only build.
-    """
-    return {
-        "python": platform.python_version(),
-        "system": platform.platform(),
-        "torch": metadata.version("torch"),
-        "cuda": str(torch.version.cuda),
-    }
-
-
-def version_at_least(package: str, required: str) -> bool:
-    """Compare installed distribution versions under PEP 440.
+def activate_env(
+    path: str | Path = ".env", *, keys: Iterable[str] | None = None, override: bool = False
+) -> int:
+    """Load selected environment variables before initializing application services.
 
     Args:
-        package: Installed distribution name used to look up version metadata.
-        required: Minimum acceptable version string, such as 2.1.0, inclusive.
+        path: UTF-8 dotenv file, relative to the current working directory by default.
+        keys: One name or an iterable of names to load. None selects all assignments.
+        override: Replace existing environment entries only when True.
 
     Returns:
-        True if the installed version is at least required. A missing distribution raises
-        PackageNotFoundError.
+        The number of assignments written to os.environ, or zero if the file is missing.
+        Values are literal strings. Blank assignments are allowed, bare names are ignored,
+        and shell commands and variable references are never evaluated.
     """
-    from packaging.version import Version
+    logger = logging.getLogger("grayai.env")
+    if not logger.hasHandlers():
+        # Provide a visible default without configuring the application's root logger.
+        logger = logging.Logger("grayai.env", logging.INFO)
+        logger.addHandler(logging.StreamHandler())
 
-    return Version(metadata.version(package)) >= Version(required)
+    source = Path(path)
+    if not source.exists():
+        logger.warning("⚠️ %s not found, skipping environment setup", source.name)
+        return 0
+    if isinstance(keys, str):
+        keys = [keys]
+    selected = None if keys is None else set(keys)
+    with source.open(encoding="utf-8-sig") as stream:
+        values = dotenv_values(stream=stream, interpolate=False)
 
+    loaded = skipped = 0
+    for name, value in values.items():
+        if value is None or (selected is not None and name not in selected):
+            continue
+        if not override and name in os.environ:
+            skipped += 1
+            continue
+        os.environ[name] = value
+        loaded += 1
 
-def format_bytes(size: int) -> str:
-    """Format a nonnegative byte count in MiB to two decimal places.
-
-    Args:
-        size: Nonnegative byte count, converted using 2²⁰ bytes per MiB.
-
-    Returns:
-        A string in MiB with two decimal places, e.g. '1.00 MiB' for 1048576 bytes.
-    """
-    if size < 0:
-        raise ValueError("negative size")
-    return f"{size / 2**20:.2f} MiB"
-
-
-def get_logger(name: str) -> logging.Logger:
-    """Get a standard library logger under the grayai. namespace.
-
-    Args:
-        name: Logger name suffix. The grayai. prefix is added automatically.
-
-    Returns:
-        The logging.Logger named grayai.<name> with its existing configuration.
-    """
-    return logging.getLogger("grayai." + name)
-
-
-class Stopwatch:
-    """Start timing on construction and call elapsed() for seconds since creation. Accepts a custom
-    clock.
-
-    Args:
-        clock: Zero-argument clock returning a time reading in seconds.
-    """
-
-    def __init__(self, clock: Callable[[], float] = time.perf_counter):
-        self.clock = clock
-        self.start = clock()
-
-    def elapsed(self) -> float:
-        """Read the elapsed time.
-
-        Returns:
-            Seconds since construction as a float. Reading the clock leaves the start time
-            unchanged.
-        """
-        return self.clock() - self.start
+    logger.info("✅ %s | loaded %d | kept %d existing", source.name, loaded, skipped)
+    return loaded

@@ -19,7 +19,7 @@ Choose any of `numpy`, `progress`, `swanlab`, `tensorboard` and `wandb`, or inst
 | wandb | Supply your own W&B run |
 
 ```python
-from grayai.utils import system_info
+from grayai.utils import activate_env
 
-print(system_info())
+activate_env()
 ```

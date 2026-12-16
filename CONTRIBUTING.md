@@ -8,6 +8,6 @@ Run `uv sync --locked --all-extras --all-groups` in a dedicated checkout. Use `u
 - `coverage run -m pytest` followed by `coverage report --fail-under=90`
 - `mkdocs build --strict`
 
-Add a focused test, a documented export, a working example and a Towncrier fragment such as `changes/123.feature` for user-facing changes. Keep providers lazy. Only callbacks depends on utils. Keep inference independent and the training loop in application code. Update the bilingual API tables and docstrings together.
+Add a focused test, a documented export, a working example and a Towncrier fragment such as `changes/123.feature` for user-facing changes. Keep providers lazy. Keep the three modules independent and the training loop in application code. Update the bilingual API tables and docstrings together.
 
 Before release confirm license terms, repository identity and package ownership. Build from a clean checkout with `uv build --no-sources`. Use the manual release workflow only after acceptance. Configure separate TestPyPI and PyPI trusted publishers with protected GitHub environments.

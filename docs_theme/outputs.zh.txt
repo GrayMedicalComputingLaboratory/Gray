@@ -1,11 +1,5 @@
-system_info|返回字符串字典，包含 python、system、torch 和 cuda。仅 CPU 的 PyTorch 构建中 cuda 为字符串 None。
 seed_everything|按实际种子初始化的独立 CPU torch.Generator，可传入 DataLoader。调用时也会设置进程级随机状态。
 seed_worker|无返回值。根据 torch.initial_seed() 设置当前 worker 的 Python 和可用的 NumPy 随机状态。
-format_bytes|保留两位小数的 MiB 字符串，例如 1048576 字节返回 1.00 MiB。
-get_logger|名为 grayai.<name> 的 logging.Logger，保留已有配置。
-version_at_least|已安装版本不低于要求时返回 True。包未安装时抛出 PackageNotFoundError。
-optional|导入的 Python 模块。依赖缺失时抛出 ModuleNotFoundError 并提示安装选项。
-Stopwatch.elapsed|从创建到当前的秒数，浮点数。读取后起点不变。
 tta|浮点张量，形状、类型、设备和分数空间与原始预测一致。分类通常为 [B, C]，三维掩码为 [B, C, D, H, W] 或 [B, D, H, W]。原预测与对齐后的各视图等权平均。
 predict_batch|预测张量，首维为输入批大小，其余维度由预测函数决定。
 predict_batches|按输入顺序逐批产出预测张量，每批保留原批大小。
@@ -39,3 +33,4 @@ EarlyStopping.reset|无返回值。清空最佳值、等待计数和停止标志
 EarlyStopping.step|超过容忍次数时返回 True，此后一直返回 True，直至重置。
 EarlyStopping.state_dict|包含配置、最佳值、最佳步数、未改善次数和停止标志的字典。
 EarlyStopping.load_state_dict|无返回值。原地恢复早停状态。
+activate_env|写入当前进程的变量数。文件不存在时警告并返回 0。空赋值会保留，忽略没有等号的变量名。不会执行命令或展开变量引用。

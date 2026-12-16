@@ -3,7 +3,6 @@ import torch
 
 from grayai import callbacks as c
 from grayai import inference as i
-from grayai import utils as u
 
 x = torch.ones(2)
 
@@ -22,7 +21,6 @@ x = torch.ones(2)
         lambda: i.blend([-x], space="probabilities"),
         lambda: i.vote(x),
         lambda: i.predict_batch(lambda t: t[:1], x),
-        lambda: u.format_bytes(-1),
     ],
 )
 def test_bad_inputs(operation):

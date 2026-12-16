@@ -167,7 +167,7 @@ def test_disabled_without_rich(monkeypatch, capsys):
     def unexpected_import(*args):
         pytest.fail("disabled progress must not import Rich")
 
-    monkeypatch.setattr("grayai.callbacks.logging.optional", unexpected_import)
+    monkeypatch.setattr("grayai.callbacks.logging.import_module", unexpected_import)
     bar = ProgressBar(enabled=False)
     with bar.display():
         bar.begin_epoch(0, 1, 0.1)

@@ -19,10 +19,5 @@ predict_batch|在推理模式下执行单个批次，支持可选的混合精度
 predict_batches|逐批生成预测张量，适合流式处理。调用方负责将外部模型设为评估模式。|Yield predictions one batch at a time. The caller sets external models to evaluation mode.
 tta|将原始预测与增强预测对齐后取平均。默认使用 2D，可指定 2.5D、3D 或自定义变换对。分类分数直接平均。|Average the original prediction with aligned views. Choose 2D (default), 2.5D, 3D or custom transform pairs. Class scores are averaged directly.
 vote|沿第 0 维对非负 int64 类别编号多数投票。票数相同时选最小编号。|Vote across dimension zero using nonnegative int64 labels. Ties select the smallest ID.
-[utils] 通用工具|Utilities|环境信息、日志与计时|Environment, logging and timing|wrench
-Stopwatch|从创建时开始计时，调用 elapsed() 获取经过的秒数。可注入自定义时钟。|Start timing on construction and call elapsed() for seconds since creation. Accepts a custom clock.
-format_bytes|将非负字节数转换为保留两位小数的 MiB 字符串。|Format a nonnegative byte count in MiB to two decimal places.
-get_logger|获取名称以 grayai. 开头的标准库日志记录器。|Get a standard library logger under the grayai. namespace.
-optional|按需加载可选模块。缺少依赖时提示对应扩展，保留模块内部的导入错误。|Import an optional module on demand. Identify missing extras while preserving internal import failures.
-system_info|读取 Python、操作系统、PyTorch 和编译时 CUDA 版本。|Read the Python, operating system, PyTorch and build-time CUDA versions.
-version_at_least|按 PEP 440 规则检查已安装的发行包是否满足最低版本要求。|Check an installed distribution against a minimum version using PEP 440.
+[utils] 通用工具|Utilities|从 .env 加载环境变量|Load environment variables from .env|wrench
+activate_env|将 .env 中的赋值写入当前进程。默认保留已有变量，日志只显示文件名和数量。|Load assignments into the current process. Keep existing variables by default and log only the filename and counts.

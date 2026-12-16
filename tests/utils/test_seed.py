@@ -95,7 +95,9 @@ def test_numpy_auto_and_opt_out():
 
 def test_optional_numpy(monkeypatch):
     monkeypatch.setattr("grayai.callbacks.seed.find_spec", lambda name: None)
-    monkeypatch.setattr("grayai.callbacks.seed.optional", lambda *args: pytest.fail("NumPy import"))
+    monkeypatch.setattr(
+        "grayai.callbacks.seed.import_module", lambda *args: pytest.fail("NumPy import")
+    )
     seed_everything(12)
     seed_worker(0)
 

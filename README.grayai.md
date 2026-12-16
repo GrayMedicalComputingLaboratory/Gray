@@ -8,7 +8,7 @@ GrayAI provides training logs, seeding, early stopping and inference tools for P
 | --- | --- |
 | `grayai.callbacks` | Seeding, early stopping, checkpoint retention, logs and timing |
 | `grayai.inference` | Batch and streaming prediction, 2D / 2.5D / 3D TTA, blending and voting |
-| `grayai.utils` | Software versions, optional imports, byte formatting, logging and timing |
+| `grayai.utils` | Load settings from `.env` with `activate_env()` |
 
 ## Installation
 

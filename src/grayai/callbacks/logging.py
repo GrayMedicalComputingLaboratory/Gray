@@ -7,13 +7,12 @@ import logging
 import sys
 from collections.abc import Iterable, Iterator, Mapping
 from contextlib import contextmanager
+from importlib import import_module
 from io import StringIO
 from pathlib import Path
 from typing import Any, TypeVar
 
 import torch
-
-from grayai.utils import optional
 
 _T = TypeVar("_T")
 
@@ -33,7 +32,7 @@ def _log_report(console: Any, content: Any) -> None:
                     plain = content.plain
                 else:
                     buffer = StringIO()
-                    optional("rich.console", "progress").Console(
+                    import_module("rich.console").Console(
                         file=buffer,
                         width=console.width,
                         force_terminal=False,
@@ -68,11 +67,9 @@ class RichModelSummary:
             None. Prints a layer table and the total parameter count, mirroring it to the
             configured job log.
         """
-        console = (
-            self.console if self.console is not None else optional("rich", "progress").get_console()
-        )
-        table = optional("rich.table", "progress").Table(header_style="bold bright_cyan")
-        text = optional("rich.text", "progress").Text
+        console = self.console if self.console is not None else import_module("rich").get_console()
+        table = import_module("rich.table").Table(header_style="bold bright_cyan")
+        text = import_module("rich.text").Text
         table.add_column("Layer")
         table.add_column("Type")
         table.add_column("Parameters", justify="right", no_wrap=True)
@@ -124,8 +121,8 @@ class ProgressBar:
         self._lr = 0.0
         self._results: dict[str, Any] = {}
         if enabled:
-            self._rich = optional("rich.progress", "progress")
-            self._text = optional("rich.text", "progress").Text
+            self._rich = import_module("rich.progress")
+            self._text = import_module("rich.text").Text
             if console is None:
                 self.console = self._rich.Console(highlight=False, markup=False)
             self._prefix = self._text()
@@ -417,7 +414,7 @@ class SwanLabLogger:
         self.owned = run is None
         if run is None:
             init_options.setdefault("mode", "offline")
-            run = optional("swanlab", "swanlab").init(**init_options)
+            run = import_module("swanlab").init(**init_options)
         self.run = run
         self._last_epoch_step: int | None = None
         self._closed = False
@@ -465,7 +462,6 @@ class TensorBoardLogger:
     def __init__(self, directory: str | None = None, *, writer: Any = None):
         self.owned = writer is None
         if self.owned:
-            optional("tensorboard", "tensorboard")
             from torch.utils.tensorboard import SummaryWriter
 
             writer = SummaryWriter(directory)

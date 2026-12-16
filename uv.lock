@@ -999,10 +999,10 @@ wheels = [
 
 [[package]]
 name = "grayai"
-version = "0.5.0"
+version = "0.6.0"
 source = { editable = "." }
 dependencies = [
-    { name = "packaging" },
+    { name = "python-dotenv" },
     { name = "torch", version = "2.14.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
     { name = "torch", version = "2.15.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
 ]
@@ -1061,7 +1061,7 @@ test = [
 requires-dist = [
     { name = "numpy", marker = "extra == 'all'" },
     { name = "numpy", marker = "extra == 'numpy'" },
-    { name = "packaging", specifier = ">=23" },
+    { name = "python-dotenv", specifier = ">=1.0" },
     { name = "rich", marker = "extra == 'all'" },
     { name = "rich", marker = "extra == 'progress'" },
     { name = "swanlab", marker = "extra == 'all'" },

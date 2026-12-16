@@ -8,7 +8,7 @@ from grayai.callbacks import SwanLabLogger
 
 def test_shared_step_and_borrowed_run(monkeypatch):
     sdk = Mock(side_effect=AssertionError("unexpected SDK import"))
-    monkeypatch.setattr("grayai.callbacks.logging.optional", sdk)
+    monkeypatch.setattr("grayai.callbacks.logging.import_module", sdk)
     run = Mock()
     validation = {"epoch": 1, "val/dice": 0.91}
     with closing(SwanLabLogger(run)) as logger:
@@ -31,11 +31,11 @@ def test_shared_step_and_borrowed_run(monkeypatch):
 
 @pytest.mark.parametrize("options", [{}, {"mode": "online"}])
 def test_owned_run(monkeypatch, options):
-    optional = Mock()
-    monkeypatch.setattr("grayai.callbacks.logging.optional", optional)
+    sdk = Mock()
+    monkeypatch.setattr("grayai.callbacks.logging.import_module", sdk)
     logger = SwanLabLogger(project="GrayAI", name="fold1", **options)
-    optional.assert_called_once_with("swanlab", "swanlab")
-    optional.return_value.init.assert_called_once_with(
+    sdk.assert_called_once_with("swanlab")
+    sdk.return_value.init.assert_called_once_with(
         project="GrayAI", name="fold1", mode=options.get("mode", "offline")
     )
     logger.close()

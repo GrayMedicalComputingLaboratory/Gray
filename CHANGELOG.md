@@ -2,6 +2,12 @@
 
 <!-- towncrier release notes start -->
 
+## 0.6.0
+
+- **Breaking change** — `grayai.utils` now exports only `activate_env`. The previous `Stopwatch`, `format_bytes`, `get_logger`, `optional`, `system_info` and `version_at_least` exports have been removed.
+- Call `activate_env()` to load a local `.env` into the current process. Use `keys` to select names and `override=True` to replace existing values. Logs show counts and the filename without printing variable values.
+- Add `python-dotenv` as a runtime dependency and update the bilingual API reference and examples.
+
 ## 0.5.0
 
 - **Breaking change** — The package now exposes 25 entries across `callbacks`, `inference` and `utils`. The data, evaluation, I/O, losses, optimization, profiling and visualization modules have been removed.

@@ -8,7 +8,7 @@ import grayai
 
 
 def test_imports():
-    allowed = {"utils": "", "callbacks": "utils", "inference": ""}
+    allowed = {"utils": "", "callbacks": "", "inference": ""}
     root = Path(grayai.__file__).parent
     assert {p.name for p in root.iterdir() if (p / "__init__.py").exists()} == set(allowed)
     for name, deps in allowed.items():

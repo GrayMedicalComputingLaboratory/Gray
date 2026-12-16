@@ -19,7 +19,7 @@ python -m pip install -e ".[progress]"
 | wandb | 使用自己创建的 W&B 实验 |
 
 ```python
-from grayai.utils import system_info
+from grayai.utils import activate_env
 
-print(system_info())
+activate_env()
 ```

@@ -8,7 +8,7 @@ GrayAI 提供 PyTorch 训练日志、随机种子、早停和推理工具。需�
 | --- | --- |
 | `grayai.callbacks` | 随机种子、早停、检查点保留策略、日志、计时 |
 | `grayai.inference` | 单批与流式预测、2D / 2.5D / 3D TTA、预测融合与投票 |
-| `grayai.utils` | 环境版本、可选依赖、字节格式化、日志与秒表 |
+| `grayai.utils` | 用 `activate_env()` 加载 `.env` 中的环境变量 |
 
 ## 安装
 

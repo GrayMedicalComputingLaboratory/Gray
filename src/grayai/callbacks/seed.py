@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 import random
+from importlib import import_module
 from importlib.util import find_spec
 
 import torch
 import torch.distributed as dist
-
-from grayai.utils import optional
 
 
 def seed_everything(
@@ -52,7 +51,7 @@ def seed_everything(
         numpy = find_spec("numpy") is not None
     elif not isinstance(numpy, bool):
         raise TypeError("numpy must be a boolean or None")
-    np = optional("numpy", "numpy") if numpy else None
+    np = import_module("numpy") if numpy else None
     generator = torch.Generator().manual_seed(seed)
     random.seed(seed)
     torch.manual_seed(seed)
@@ -79,4 +78,4 @@ def seed_worker(worker_id: int) -> None:
     seed = torch.initial_seed()
     random.seed(seed)
     if find_spec("numpy") is not None:
-        optional("numpy", "numpy").random.seed(seed % 2**32)
+        import_module("numpy").random.seed(seed % 2**32)

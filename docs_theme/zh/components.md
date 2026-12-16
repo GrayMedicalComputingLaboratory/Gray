@@ -1,5 +1,17 @@
 # 组件示例
 
+## 加载本地环境变量
+
+在初始化日志或其他服务前调用 `activate_env()`。默认读取当前工作目录下的 `.env`，保留已有变量。日志只显示文件名和数量。
+
+```python
+from grayai.utils import activate_env
+
+loaded = activate_env()
+```
+
+只想覆盖项目名称时，可以使用 `activate_env(keys=["PROJECT_NAME"], override=True)`。设置对当前进程及之后启动的子进程生效。命令和变量引用按原文保留。
+
 ## 可复现的批次顺序
 
 `seed_everything` 返回独立的 CPU 生成器。`seed_worker` 根据 PyTorch 分配的种子初始化各 worker 的 Python 和 NumPy 随机状态。
