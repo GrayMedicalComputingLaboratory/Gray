@@ -1,8 +1,0 @@
-project:
-  output_root: ../../outputs
-  entrypoints:
-    train: examples.main:train
-
-training:
-  seed: 42
-  epochs: 3

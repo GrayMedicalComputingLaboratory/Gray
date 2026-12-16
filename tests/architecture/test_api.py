@@ -41,7 +41,7 @@ def test_imports():
         [
             sys.executable,
             "-c",
-            "import sys,grayai;assert 'torch' not in sys.modules;import grayai.callbacks,grayai.visualization;assert not set(sys.modules)&{'wandb','matplotlib.pyplot','tensorboard'}",
+            "import sys,grayai;assert 'torch' not in sys.modules;import grayai.callbacks,grayai.visualization;assert not set(sys.modules)&{'swanlab','wandb','matplotlib.pyplot','tensorboard'}",
         ],
         check=True,
     )

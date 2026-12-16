@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "grayai"
-version = "0.1.0"
+version = "0.2.0"
 description = "Independent PyTorch engineering utilities"
 requires-python = ">=3.10"
 dependencies = ["torch>=2.6", "packaging>=23"]
@@ -24,9 +24,10 @@ profiling = ["psutil"]
 visualization = ["matplotlib","numpy"]
 graph = ["graphviz"]
 progress = ["rich"]
+swanlab = ["swanlab"]
 tensorboard = ["tensorboard"]
 wandb = ["wandb"]
-all = ["pillow","numpy","pyyaml","filelock","scikit-learn","scipy","psutil","matplotlib","graphviz","rich","tensorboard","wandb"]
+all = ["pillow","numpy","pyyaml","filelock","scikit-learn","scipy","psutil","matplotlib","graphviz","rich","swanlab","tensorboard","wandb"]
 
 [dependency-groups]
 test = ["pytest>=8", "coverage[toml]>=7"]
@@ -44,11 +45,10 @@ packages = ["src/grayai"]
 
 [tool.hatch.build.targets.sdist]
 include = ["/src/grayai", "/README.grayai.md", "/CHANGELOG.md", "/tests"]
-exclude = ["/tests/test_project_init.py"]
 
 [tool.pytest.ini_options]
 cache_dir = ".grayai-build/pytest"
-addopts = "--import-mode=importlib --ignore=tests/test_project_init.py"
+addopts = "--import-mode=importlib"
 testpaths = ["tests"]
 
 [tool.coverage.run]
@@ -64,10 +64,13 @@ pythonVersion = "3.10"
 target-version = "py310"
 line-length = 100
 src = ["src"]
-extend-exclude = ["tests/test_project_init.py","source","examples/cv_tasks",".venv-grayai"]
+extend-exclude = [".venv-grayai"]
 
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F", "I", "UP", "B", "RUF022"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["grayai"]
 
 [tool.towncrier]
 directory = "changes"

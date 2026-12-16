@@ -17,13 +17,6 @@ plugins:
             show_signature_annotations: true
             show_if_no_docstring: true
             docstring_style: google
-exclude_docs: |
-  /index.html
-  /api.html
-  /SDK.md
-  /EXTENDING.md
-  /COMMERCIAL_BASELINE.md
-  /ARCHITECTURE.md
 nav:
   - Home: index.md
   - Getting started: getting_started/install.md

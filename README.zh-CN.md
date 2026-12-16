@@ -11,4 +11,4 @@ stop = EarlyStopping(patience=1)
 assert [stop.step(x) for x in (0.5, 0.6, 0.7)] == [False, False, True]
 ```
 
-详见[安装说明](docs/getting_started/install.md)和[组件使用指南](docs/user_guide/components.md)。旧版 gray 的命令行和模板不随新包发布。
+详见[安装说明](docs/getting_started/install.md)、[组件使用指南](docs/user_guide/components.md)和 [API 文档](https://graymedicalcomputinglaboratory.github.io/Gray/)。

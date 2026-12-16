@@ -1,13 +1,20 @@
 """Independent callbacks with explicit inputs and no training runtime."""
 
-from .averaging import ModelEMACallback, SWACallback
+from importlib.util import find_spec
+
 from .checkpoint import ModelCheckpoint, OnExceptionCheckpoint
 from .early_stopping import EarlyStopping
-from .logging import CSVLogger, TensorBoardLogger, WandBLogger
-from .manager import Callback, CallbackManager
-from .monitors import DeviceStatsMonitor, GradientMonitor, LearningRateMonitor, TerminateOnNaN
+from .logging import CSVLogger, ProgressBar, SwanLabLogger, TensorBoardLogger, WandBLogger
 from .scheduling import BatchSizeFinder, GradientAccumulationScheduler
-from .timing import ProfilerCallback, ProgressBar, Timer
+from .timing import ProfilerCallback, Timer
+
+# Keep logging usable in checkouts that omit other callback modules.
+if find_spec(".averaging", __name__) is not None:
+    from .averaging import ModelEMACallback, SWACallback
+if find_spec(".manager", __name__) is not None:
+    from .manager import Callback, CallbackManager
+if find_spec(".monitors", __name__) is not None:
+    from .monitors import DeviceStatsMonitor, GradientMonitor, LearningRateMonitor, TerminateOnNaN
 
 __all__ = [
     "BatchSizeFinder",
@@ -25,6 +32,7 @@ __all__ = [
     "ProfilerCallback",
     "ProgressBar",
     "SWACallback",
+    "SwanLabLogger",
     "TensorBoardLogger",
     "TerminateOnNaN",
     "Timer",

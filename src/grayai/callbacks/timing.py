@@ -6,24 +6,7 @@ import time
 from collections.abc import Callable
 from typing import Any
 
-from grayai.utils import optional
-
-
-class ProgressBar:
-    def __init__(self, total: int | None = None, *, enabled: bool = True):
-        self.bar = None
-        if enabled:
-            self.bar = optional("rich.progress", "progress").Progress()
-            self.task = self.bar.add_task("Progress", total=total)
-            self.bar.start()
-
-    def step(self, completed: int) -> None:
-        if self.bar is not None:
-            self.bar.update(self.task, completed=completed)
-
-    def close(self) -> None:
-        if self.bar is not None:
-            self.bar.stop()
+from .logging import ProgressBar as ProgressBar
 
 
 class Timer:

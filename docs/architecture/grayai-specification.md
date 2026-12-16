@@ -12,7 +12,7 @@ GrayAI supplies reusable engineering components for PyTorch projects. A user can
 
 | Decision | Recommendation | Practical consequence |
 | --- | --- | --- |
-| Package identity | One distribution with eleven public domains under `src/grayai` | Install only the dependencies needed for selected capabilities. Keep the existing Gray distribution distinct. |
+| Package identity | One distribution with eleven public domains under `src/grayai` | Install only the dependencies needed for selected capabilities. |
 | Ownership | Pass values, tensor mappings and small callables across boundaries | No hidden model lifecycle, task dispatch, event bus or training state. |
 | Interoperability | Standard PyTorch objects, explicit schemas and small consumer-defined protocols | Users can replace one dependency without adopting the rest of GrayAI. |
 | Dependencies | Standard library and PyTorch as the base, optional providers loaded at first use | No forced CUDA build, vision stack or tracker. |
@@ -27,24 +27,9 @@ GrayAI supplies reusable engineering components for PyTorch projects. A user can
 - No metric catalog, metric state protocol, score implementations or confusion matrix computation. Analysis consumes provided values, predictions or a task-specific scoring callable. Differentiable losses stay in `losses`.
 - Interpret “model loading” and “model serialization” narrowly as read/write of caller-supplied tensor state. Users construct external objects and apply state themselves. Profiling and visualization can observe an existing module or execution. Neither changes its architecture, weights or persistent mode.
 
-## 2. Existing Gray and migration
+## 2. Package layout
 
-The working tree at base commit `7faf626` describes **Gray 0.5.1**. Its setuptools build packages `source/gray`, a `gray` CLI and project templates. Its metadata requires Hydra, NumPy, pydicom, Rich and SciPy, with torch in the server extra. The proposed GrayAI package has a different audience and dependency contract. A wholesale directory rename would carry the old framework into the new library.
-
-| Current evidence | Proposed treatment |
-| --- | --- |
-| `source/gray/callbacks/early_stopping.py` and template callback utilities | Characterize both implementations before reuse. Preserve and test the library behavior where patience 0 stops at the first missed improvement, strict delta comparison, latched stop and state restoration. Implement averaging once in `optim`. |
-| `runtime/device.py`, `runtime/reproducibility.py`, `utils/logging.py` | Move applicable behavior to `utils`. Keep NumPy seeding explicit and isolate Rich presentation. Avoid installing global handlers. |
-| `utils/io.py`, `utils/hashing.py`, `experiment/artifacts.py`, `core/config.py` | Retain atomic JSON, checksums and generic path handling after tests. Drop filename-derived experiment IDs, workflow dispatch and Hydra assumptions. |
-| `inference/tta.py`, `inference/ensemble.py` | Keep test cases for spatial axes, duplicate views and normalized weights. Require aligned outputs before aggregation. Keep probability averaging separate from logit blending. |
-| `inference/server.py`, `sdk/__init__.py` | Leave TorchScript server manifests and the `gray_sdk` compatibility import with legacy Gray. No service runtime or SDK re-export. |
-| `cli.py`, `project_init.py`, templates and generated CV projects | Keep project generation and task entrypoints outside the wheel. Extract only independently tested split, OOF and callback behavior. |
-| `dicom/`, `preprocess/`, `nnunet/` | Leave domain-specific preprocessing, external execution and score parsing outside GrayAI. Generic image I/O can use an optional codec. |
-| `tests/test_project_init.py`, existing Pages workflow | Retain legacy tests separately during transition. They exercise generated projects. Add direct component tests and build the new documentation into a separate site output. |
-
-**Transition plan.** Record a reproducible legacy revision and its install instructions before switching root packaging. Preserve local changes separately from that reference. Select only `src/grayai` for the wheel and explicitly enumerate sdist contents. Keep legacy source accessible without shipping it or promising `import gray` aliases. Publish a migration table for renamed APIs, data formats, and removed entrypoints. Deleting legacy files or publishing a replacement is a separate decision.
-
-**Repository checks.** Git currently ignores both `src/grayai/data/__init__.py` and `tests/data/test_split.py` via the unanchored `data/` rule. Narrow the rule in Phase 1 and verify tracked files in a clean checkout. The existing Pages job uploads raw `docs/`. Switch to the generated MkDocs site deliberately and preserve legacy links or document redirects. A root license is absent from the tracked files. Confirm authorized license text before publication. The requested package name is a target, with ownership and publisher setup still to verify.
+The package lives in `src/grayai`. Hatchling builds the wheel from this directory. The source distribution also includes tests, the package README and the changelog. The examples in `examples/` use the public GrayAI API. MkDocs builds the bilingual reference from `docs/` and `docs_theme/`.
 
 ## 3. Domain contracts
 
@@ -152,7 +137,7 @@ GrayAI/
     └── detection/
 ```
 
-Every shipped domain has a small `__init__.py` export list. Optional provider code lives in a private module within its owner, for example `callbacks/_wandb.py`. Do not add a shared provider package, catch-all core, or mirror the legacy project generator.
+Every shipped domain has a small `__init__.py` export list. Optional provider code lives in a private module within its owner, for example `callbacks/_wandb.py`. Keep optional provider imports local to the component that uses them.
 
 ## 6. Dependency direction
 
@@ -207,7 +192,7 @@ Start an independent GrayAI version line. Use PEP 440 versions with semantic maj
 
 ## 8. Dependencies and implementation choices
 
-**Base install.** Propose Python 3.10+ as the initial compatibility target inherited from Gray and PyTorch as the only direct runtime requirement. Verify supported Python/PyTorch pairs and select the lowest tested torch version in Phase 1. Do not promise every cross-product. Publish a tested matrix, avoid arbitrary upper bounds, and leave accelerator wheels and index selection to users. No direct CUDA package pins. Keep the top-level import lightweight.
+**Base install.** Propose Python 3.10+ as the initial compatibility target and PyTorch as the only direct runtime requirement. Verify supported Python/PyTorch pairs and select the lowest tested torch version in Phase 1. Do not promise every cross-product. Publish a tested matrix, avoid arbitrary upper bounds, and leave accelerator wheels and index selection to users. No direct CUDA package pins. Keep the top-level import lightweight.
 
 ### Proposed install extras
 
@@ -285,19 +270,19 @@ Use pytest with small deterministic CPU fixtures, independent temporary director
 - **On pull requests** run Ruff checks and formatting, Pyright strict checks on shipped code, pytest and Coverage.py branch measurement, architecture assertions, documentation checks and builds. Propose a combined coverage floor of 90% once production components land. Require explicit failure-path tests regardless of percentage.
 - **Compatibility** covers the lowest supported pair and a recent supported pair on Linux CPU, with Windows and macOS import, path and component jobs. Test minimal install, each extra separately and the full union. Mark CUDA, multiprocess, network and slow checks separately. A skipped accelerator job provides no accelerator validation.
 - **Integration** uses real installed provider imports and local smoke tests alongside deterministic fakes. Run network-dependent checks only with explicit environment configuration. Record hardware for optional GPU benchmarks.
-- **Artifacts** build the sdist and wheel with uv and Hatchling. Build a wheel from the sdist as well. Inspect file lists, metadata, `py.typed`, dependencies and extras. Install into clean environments and import outside the checkout. Verify no legacy `gray`, scaffold, generated examples or accidental local artifacts ship.
+- **Artifacts** build the sdist and wheel with uv and Hatchling. Build a wheel from the sdist as well. Inspect file lists, metadata, `py.typed`, dependencies and extras. Install into clean environments and import outside the checkout. Verify the wheel contains only the GrayAI package and its distribution metadata.
 - **Maintenance** configure Dependabot for GitHub Actions and supported Python dependency manifests. Resolve lockfile updates with uv and rerun the matrix. Keep publishing permissions out of pull request jobs.
 
 ## 11. Documentation and release standards
 
-Use MkDocs Material with mkdocstrings for API reference. Build with strict warnings and check links, including legacy documentation destinations. Keep both READMEs aligned on identity, installation, scope, maturity, supported versions and one independently executable example.
+Use MkDocs Material with mkdocstrings for API reference. Build with strict warnings and check links. Keep both READMEs aligned on identity, installation, scope, maturity, supported versions and one independently executable example.
 
 | Location | Content contract |
 | --- | --- |
 | `getting_started/` | Base install, accelerator choice, extras, minimal CPU example and troubleshooting |
 | `user_guide/` | One standalone recipe per capability, failure behavior, provider selection, resource ownership and reproducibility |
 | `api/` | Only documented public exports. Google-style docstrings include parameters, return types, exceptions, shapes, dtype/device, mutation, gradient and state semantics where relevant. |
-| `architecture/` | This specification, decision records, dependency table, schema versions and Gray migration guide |
+| `architecture/` | This specification, decision records, dependency table, schema versions and compatibility notes |
 | `examples/` | Small classification, segmentation and detection examples with synthetic tensors or supplied predictions. No project generator, model implementation, training harness, downloads or credentials. |
 
 Execute documented snippets against installed artifacts. Label optional requirements and availability by release. Keep private helpers out of generated navigation. Include a Towncrier fragment for each user-facing change, with migration instructions for compatibility changes. Assemble and review `CHANGELOG.md` before tagging.
@@ -316,4 +301,4 @@ Execute documented snippets against installed artifacts. Label optional requirem
 | 5 · Integrations | Advanced checkpoints, optional providers and performance work | Recovery tests, provider matrix and reproducible before/after benchmarks |
 | 6 · Release | Full suite, compatibility review, site, verified distributions, TestPyPI and approved PyPI release | Recorded CI and install results for the released artifacts |
 
-**Decision requested.** Approve the eleven-domain design, the state-only boundary for weights, the single PyTorch-based distribution and the separation from legacy Gray. Approval starts Phase 1 only. The exact supported version matrix will follow installation tests. License choice and publishing authority remain separate release decisions.
+**Decision requested.** Approve the eleven-domain design, the state-only boundary for weights, and the single PyTorch-based distribution. Approval starts Phase 1 only. The exact supported version matrix will follow installation tests. License choice and publishing authority remain separate release decisions.

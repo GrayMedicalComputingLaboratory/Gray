@@ -15,7 +15,7 @@ After publication the equivalent command is `pip install grayai`.
 | evaluation | Grouped stratification, calibration and statistical intervals |
 | profiling | Process RSS |
 | visualization, graph | Matplotlib figures and Graphviz graphs |
-| progress, tensorboard, wandb | Optional logging interfaces |
+| progress, swanlab, tensorboard, wandb | Optional logging interfaces |
 
 Use `uv pip install ".[vision,visualization]"` for selected features or `uv pip install ".[all]"` for the full set. Rendering Graphviz to a file also requires the Graphviz system executable.
 
@@ -29,5 +29,3 @@ from grayai.callbacks import EarlyStopping
 stop = EarlyStopping(patience=1, mode="min")
 assert [stop.step(x) for x in (2., 3., 4.)] == [False, False, True]
 ```
-
-The previous Gray CLI and its templates are available in the legacy repository history at v0.5.1. They are outside the GrayAI distribution.

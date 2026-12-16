@@ -2,6 +2,14 @@
 
 <!-- towncrier release notes start -->
 
+## 0.2.0
+
+- Add 2D, 2.5D and 3D test-time augmentation to `spatial_tta`. Slice stacks retain their order and volumetric predictions are aligned before averaging.
+- Show training and validation progress with Rich and keep a single summary per epoch.
+- Add the optional `swanlab` extra and `SwanLabLogger` with offline logging by default.
+- Open the bilingual API reference in dark mode by default and remember the selected theme.
+- Consolidate the repository around `src/grayai` and the three standalone PyTorch examples.
+
 ## 0.1.0
 
 GrayAI's first release includes 11 independent PyTorch modules with 121 public API entries.
@@ -9,4 +17,4 @@ It supports callback dispatch, optimization, losses, sampling, inference, evalua
 profiling, visualization, file I/O, registration and general utilities.
 
 The bilingual API reference includes searchable signatures and component recipes.
-Python 3.10+ and PyTorch 2.6+ are required. The legacy Gray CLI remains at v0.5.1.
+Python 3.10+ and PyTorch 2.6+ are required.

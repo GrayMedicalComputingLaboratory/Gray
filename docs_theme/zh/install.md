@@ -15,7 +15,7 @@ uv pip install .
 | evaluation | 分组分层划分、概率校准与置信区间 |
 | profiling | 进程常驻内存统计 |
 | visualization, graph | Matplotlib 绘图与 Graphviz 图形 |
-| progress, tensorboard, wandb | 进度显示与训练日志 |
+| progress, swanlab, tensorboard, wandb | 进度显示与训练日志 |
 
 将 Graphviz 图形渲染为文件时，系统还需要安装 Graphviz 可执行程序。
 
@@ -29,5 +29,3 @@ from grayai.callbacks import EarlyStopping
 stop = EarlyStopping(patience=1, mode="min")
 assert [stop.step(x) for x in (2., 3., 4.)] == [False, False, True]
 ```
-
-旧版 Gray 命令行工具与模板保存在仓库历史版本 v0.5.1 中，GrayAI 发行包不包含这些文件。

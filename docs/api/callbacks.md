@@ -105,6 +105,13 @@
       inherited_members: false
       members: false
 
+::: grayai.callbacks.SwanLabLogger
+    options:
+      show_root_heading: true
+      show_source: false
+      inherited_members: false
+      members: false
+
 ::: grayai.callbacks.TensorBoardLogger
     options:
       show_root_heading: true

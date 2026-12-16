@@ -22,7 +22,7 @@
     }
     const query = new URLSearchParams(location.search);
     html.lang = (query.get('lang') || saved('lang')) === 'en' ? 'en' : 'zh-CN';
-    html.dataset.theme = (query.get('theme') || saved('theme')) === 'dark' ? 'dark' : 'light';
+    html.dataset.theme = (query.get('theme') || saved('theme')) === 'light' ? 'light' : 'dark';
   </script>
   <link rel="stylesheet" href="{{ root }}assets/reference.css">
   <script defer src="{{ root }}assets/reference-index.js"></script>

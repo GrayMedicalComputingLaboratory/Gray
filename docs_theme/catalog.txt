@@ -12,8 +12,9 @@ LearningRateMonitor|读取优化器各参数组的当前学习率，返回按组
 ModelEMACallback|按成功更新的索引和间隔维护指数移动平均。跳过更新时传入 skipped=True。|Update the exponential moving average on the specified cadence. Pass skipped=True for a skipped optimizer update.
 OnExceptionCheckpoint|在 capture 上下文中发生异常时尝试保存状态。保存失败可通过 save_error 查看，原异常继续抛出。|Attempt a recovery save on exceptions inside capture. Inspect save_error for writer failures. The original exception propagates.
 ProfilerCallback|在指定步数区间启动、推进和停止外部分析器。提前退出时调用 close()。|Start, advance and stop a supplied profiler over a step window. Call close() on early exit.
-ProgressBar|显示已完成数量。总量可未知，启用时需要 progress 扩展，结束后调用 close()。|Display completed work with an optional total. Requires the progress extra when enabled. Call close() when done.
+ProgressBar|用 Rich 显示训练和验证进度，每轮汇总指标、学习率、耗时和最佳成绩。安装 progress 扩展后，用 display() 自动管理进度条，或手动调用 step() 和 close()。|Show live training and validation progress with Rich. Summarize metrics, learning rate, elapsed time and best results each epoch. Install the progress extra and use display() or call step() and close() manually.
 SWACallback|从 start 开始按 every 指定的间隔对张量快照做等权平均。|Average tensor snapshots with equal weights every specified interval starting at start.
+SwanLabLogger|向 SwanLab 记录指标，同一步只写入一次 epoch。默认创建离线实验，也可传入已有实验。close() 只结束自己创建的实验。|Log metrics to SwanLab, writing epoch once per step. Create an offline run by default or supply an existing run. close() finishes only owned runs.
 TensorBoardLogger|向 TensorBoard 写入标量。close() 刷新缓冲区，只关闭组件自己创建的写入器。|Write scalar events to TensorBoard. close() flushes all writers and closes only owned writers.
 TerminateOnNaN|检查标量或张量中的 NaN 和无穷值。发现异常时返回 True，也可选择抛出异常。|Return True for NaN or infinity in a scalar or tensor. Optionally raise a floating-point error.
 Timer|调用 start() 开始计时，stop() 返回经过的秒数。默认使用单调时钟。|Start with start() and get elapsed seconds from stop(). Uses a monotonic clock by default.
@@ -67,7 +68,7 @@ predict_batch|在推理模式下执行单个批次，支持可选的混合精度
 predict_batches|逐批生成预测张量，适合流式处理。调用方负责将外部模型设为评估模式。|Yield predictions one batch at a time. The caller sets external models to evaluation mode.
 predictions|将唯一 ID、张量、分数空间、类别顺序和来源信息组合为一份预测记录。|Build a prediction record with unique IDs, a tensor, score space, class order and provenance.
 save_predictions|验证预测记录并以带版本的检查点格式保存。|Validate and save a prediction record in a versioned checkpoint.
-spatial_tta|对原图、水平翻转和旋转 90° 的视图做推理。空间输出先逆变换再平均，分类时设 classification=True。|Predict the original, horizontal flip and quarter turn. Undo spatial transforms before averaging, or use classification=True for class scores.
+spatial_tta|默认用 2D 平面变换。2.5D 同步变换相邻切片并保留顺序，3D 额外沿高度和深度翻转。空间预测还原后平均，分类时设 classification=True。|Use 2D views by default. In 2.5D the same transform preserves slice order. 3D adds height and depth flips. Invert spatial predictions before averaging or set classification=True for scores.
 tta|将每个视图变换与输出逆变换配对，连同原始预测一起求均值。|Pair each view transform with its output inverse and average aligned results with the original prediction.
 vote|沿第 0 维对非负 int64 类别编号多数投票。票数相同时选最小编号。|Vote across dimension zero using nonnegative int64 labels. Ties select the smallest ID.
 [evaluation] 评估分析|Evaluation|交叉验证、OOF 与概率校准|Cross-validation, OOF and calibration|chart
