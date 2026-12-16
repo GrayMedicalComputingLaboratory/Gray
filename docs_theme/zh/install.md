@@ -1,12 +1,12 @@
 # 安装 GrayAI
 
-需要 Python 3.10 或更高版本。请先根据运行平台安装 PyTorch 2.6 或更高版本，再从项目根目录执行以下命令。
+需要 Python 3.10 或更高版本。请先根据运行平台安装 PyTorch 2.6 或更高版本。
 
 ```bash
-uv pip install .
+python -m pip install -U grayai
 ```
 
-发布到 PyPI 后，可使用 `pip install grayai`。按需安装扩展时，例如 `uv pip install ".[vision,visualization]"`，只会加入所选功能的依赖。安装全部扩展可运行 `uv pip install ".[all]"`。
+从源码安装时，在仓库根目录执行 `uv pip install .`。按需安装扩展可使用 `python -m pip install "grayai[vision,visualization]"`，安装全部扩展可使用 `python -m pip install "grayai[all]"`。
 
 | 可选扩展 | 功能 |
 | --- | --- |

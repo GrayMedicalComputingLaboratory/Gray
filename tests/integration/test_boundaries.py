@@ -100,7 +100,7 @@ def test_lifecycle():
     assert c.BatchSizeFinder().find(trial)[0] == 5
     assert u.require_tensor(x, ndim=1) is x
     assert len(list(i.predict_batches(lambda a: a, [x, x]))) == 2
-    assert i.spatial_tta(
+    assert i.tta(
         lambda a: a.flatten(1).sum(1), torch.ones(2, 2, 2), classification=True
     ).tolist() == [4.0, 4.0]
     assert o.clip_grad_norm([x], 1) == 0

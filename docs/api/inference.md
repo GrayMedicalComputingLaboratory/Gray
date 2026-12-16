@@ -70,13 +70,6 @@
       inherited_members: false
       members: false
 
-::: grayai.inference.spatial_tta
-    options:
-      show_root_heading: true
-      show_source: false
-      inherited_members: false
-      members: false
-
 ::: grayai.inference.tta
     options:
       show_root_heading: true

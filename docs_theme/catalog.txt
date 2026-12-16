@@ -13,6 +13,7 @@ ModelEMACallback|按成功更新的索引和间隔维护指数移动平均。跳
 OnExceptionCheckpoint|在 capture 上下文中发生异常时尝试保存状态。保存失败可通过 save_error 查看，原异常继续抛出。|Attempt a recovery save on exceptions inside capture. Inspect save_error for writer failures. The original exception propagates.
 ProfilerCallback|在指定步数区间启动、推进和停止外部分析器。提前退出时调用 close()。|Start, advance and stop a supplied profiler over a step window. Call close() on early exit.
 ProgressBar|用 Rich 显示训练和验证进度，每轮汇总指标、学习率、耗时和最佳成绩。安装 progress 扩展后，用 display() 自动管理进度条，或手动调用 step() 和 close()。|Show live training and validation progress with Rich. Summarize metrics, learning rate, elapsed time and best results each epoch. Install the progress extra and use display() or call step() and close() manually.
+RichModelSummary|用 Rich 表格显示各层名称、类型和参数量。总数包含冻结参数，共享权重只计一次。安装 progress 扩展后调用 show(model)。|Show layer names, types and parameter counts in a Rich table. The total includes frozen parameters and counts shared weights once. Install the progress extra and call show(model).
 SWACallback|从 start 开始按 every 指定的间隔对张量快照做等权平均。|Average tensor snapshots with equal weights every specified interval starting at start.
 SwanLabLogger|向 SwanLab 记录指标，同一步只写入一次 epoch。默认创建离线实验，也可传入已有实验。close() 只结束自己创建的实验。|Log metrics to SwanLab, writing epoch once per step. Create an offline run by default or supply an existing run. close() finishes only owned runs.
 TensorBoardLogger|向 TensorBoard 写入标量。close() 刷新缓冲区，只关闭组件自己创建的写入器。|Write scalar events to TensorBoard. close() flushes all writers and closes only owned writers.
@@ -68,8 +69,7 @@ predict_batch|在推理模式下执行单个批次，支持可选的混合精度
 predict_batches|逐批生成预测张量，适合流式处理。调用方负责将外部模型设为评估模式。|Yield predictions one batch at a time. The caller sets external models to evaluation mode.
 predictions|将唯一 ID、张量、分数空间、类别顺序和来源信息组合为一份预测记录。|Build a prediction record with unique IDs, a tensor, score space, class order and provenance.
 save_predictions|验证预测记录并以带版本的检查点格式保存。|Validate and save a prediction record in a versioned checkpoint.
-spatial_tta|默认用 2D 平面变换。2.5D 同步变换相邻切片并保留顺序，3D 额外沿高度和深度翻转。空间预测还原后平均，分类时设 classification=True。|Use 2D views by default. In 2.5D the same transform preserves slice order. 3D adds height and depth flips. Invert spatial predictions before averaging or set classification=True for scores.
-tta|将每个视图变换与输出逆变换配对，连同原始预测一起求均值。|Pair each view transform with its output inverse and average aligned results with the original prediction.
+tta|将原始预测与增强预测对齐后取平均。默认使用 2D，可指定 2.5D、3D 或自定义变换对。分类分数直接平均。|Average the original prediction with aligned views. Choose 2D (default), 2.5D, 3D or custom transform pairs. Class scores are averaged directly.
 vote|沿第 0 维对非负 int64 类别编号多数投票。票数相同时选最小编号。|Vote across dimension zero using nonnegative int64 labels. Ties select the smallest ID.
 [evaluation] 评估分析|Evaluation|交叉验证、OOF 与概率校准|Cross-validation, OOF and calibration|chart
 OOFCollector|用预期的样本与折号映射初始化。通过 add 分批加入折外预测，finalize 检查完整性并恢复预期顺序。|Initialize with expected fold IDs. Add held-out predictions in batches and call finalize to verify coverage and restore order.
@@ -97,6 +97,9 @@ image_grid|按指定列数排列 HW 或 HWC 图像，返回 Matplotlib 图形。
 overlay|在 HW 或 HWC 图像上叠加对齐的掩码或边界框。边界框使用 xyxy 像素坐标。|Overlay aligned masks or boxes on an HW or HWC image. Supply boxes in xyxy pixel coordinates.
 training_curves|为每个具名数值序列绘制曲线，返回 Matplotlib 图形。|Plot a curve for each named sequence of values and return a Matplotlib figure.
 [io] 文件读写|File I/O|权重、检查点与配置文件|Weights, checkpoints and configuration|folder
+load_pretrained|匹配权重名称与形状，返回已加载、缺失、形状不符和额外的键。无匹配或存在冲突时抛出异常。|Load matching weights and report loaded, missing, mismatched and unexpected keys. Reject collisions and empty matches.
+training_state|收集训练状态供 save_checkpoint 或 ModelCheckpoint 立即保存。|Collect training state for immediate use with save_checkpoint or ModelCheckpoint.
+resume_training|恢复训练组件，返回包含 epoch 和 step 的字典。保存时使用的可选组件也需传入。|Restore training components and return epoch and step in a dictionary. Supply the same optional components used when saving.
 atomic_path|在目标目录中生成临时路径，仅在正常退出上下文时替换目标文件。|Yield a temporary sibling path and replace the destination only on normal context exit.
 download|在文件锁保护下缓存下载内容，使用预期的 SHA-256 摘要校验文件。|Cache a download under a file lock and verify it against the expected SHA-256 digest.
 file_lock|为目标路径创建带超时的 .lock 文件锁，需要 cache 扩展。|Create a .lock file lock with a timeout for a target path. Requires the cache extra.
@@ -112,18 +115,22 @@ sha256|计算文件的 SHA-256 摘要并返回十六进制字符串。|Compute a
 write_image|调用图像对象的 save 方法，以原子替换方式写入文件。|Use the image’s save method to write the destination atomically.
 write_json|以 UTF-8 原子写入 JSON，拒绝 NaN 和无穷值。|Write UTF-8 JSON atomically, rejecting NaN and infinity.
 [utils] 通用工具|Utilities|随机种子、设备与张量转换|Seeds, devices and tensor conversion|wrench
+AverageMeter|跟踪单个标量的当前值、加权和、权重与均值。空状态返回零。|Track the current scalar, weighted sum, weight and mean. The empty mean is zero.
+freeze|递归禁用参数梯度并清空旧梯度，保留训练或评估模式。|Disable gradients recursively and clear stale gradients without changing training mode.
+unfreeze|递归启用所有参数梯度，不自动修改优化器参数组。|Enable gradients recursively without modifying optimizer groups.
 Stopwatch|从创建时开始计时，调用 elapsed() 获取经过的秒数。可注入自定义时钟。|Start timing on construction and call elapsed() for seconds since creation. Accepts a custom clock.
-capture_rng_state|保存 Python、PyTorch CPU 以及已初始化的 CUDA 随机数生成器状态。|Capture Python, PyTorch CPU and initialized CUDA random generator states.
+capture_rng_state|保存 Python、已安装的 NumPy 全局状态、PyTorch CPU 及已初始化的 CUDA 随机状态。|Capture Python, global NumPy when installed, PyTorch CPU and initialized CUDA random states.
 format_bytes|将非负字节数转换为保留两位小数的 MiB 字符串。|Format a nonnegative byte count in MiB to two decimal places.
 get_logger|获取名称以 grayai. 开头的标准库日志记录器。|Get a standard library logger under the grayai. namespace.
 map_tensors|递归地将给定函数应用于嵌套结构中的张量。|Apply a supplied function recursively to tensors in nested containers.
 optional|按需加载可选模块。缺少依赖时提示对应扩展，保留模块内部的导入错误。|Import an optional module on demand. Identify missing extras while preserving internal import failures.
 require_tensor|验证输入是张量，可指定维数，检查通过后返回原张量。|Validate a tensor and optionally its number of dimensions, then return it unchanged.
-resolve_device|将自动选择、设备编号或设备名称解析为 torch.device。|Resolve automatic selection, a device index or a name into a torch.device.
+release_memory|触发垃圾回收，清理所选后端的闲置缓存。返回与输入对象等长的 None 列表，需重新赋值才能去掉调用方引用。|Collect garbage and clear unused backend caches. Reassign the returned list of None values to drop caller references.
+resolve_device|返回 torch.device，校验 CUDA、XPU 和 MPS 的可用性与编号，不切换当前设备。|Return a torch.device and validate CUDA, XPU and MPS availability and indices without switching devices.
 restore_rng_state|恢复之前捕获的随机状态。含 CUDA 状态时设备数量必须一致。|Restore captured generator states. CUDA states require the original device count.
-seed_everything|设置 Python 和 PyTorch 随机种子，可选 NumPy，并返回独立的 PyTorch 生成器。|Seed Python and PyTorch, optionally NumPy, and return a separate seeded PyTorch generator.
-seed_worker|用当前 PyTorch 初始种子设置数据加载进程的 Python 随机种子。|Seed Python randomness in a data worker from the initial PyTorch seed.
-system_info|返回当前运行环境与软件版本信息。|Return information about the runtime environment and software versions.
+seed_everything|设置 Python、PyTorch 和已安装的 NumPy 的随机种子，返回可传给 DataLoader 的独立 CPU 生成器。也可从 grayai 直接导入。|Seed Python, PyTorch and NumPy when installed. Return an independent CPU generator for DataLoader. Also available directly from grayai.
+seed_worker|用 PyTorch 分配的工作进程种子初始化 Python 和已安装的 NumPy，传给 DataLoader 的 worker_init_fn。|Pass as DataLoader’s worker_init_fn to seed Python and NumPy when installed from each worker’s PyTorch seed.
+system_info|返回字符串字典，包含 Python、操作系统、PyTorch 与编译时 CUDA 版本。可选查询实际硬件信息。|Return a string dictionary of Python, operating system, PyTorch and build-time CUDA versions with optional hardware information.
 temporary_seed|在上下文中临时固定种子，即使发生异常也会恢复 Python 和 PyTorch 的随机状态。|Temporarily seed Python and PyTorch and restore their generator states even on failure.
 tensor_to_numpy|将张量从计算图分离并移动到 CPU，返回独立的 NumPy 数组副本。|Detach the tensor, move it to CPU and return an independent NumPy array copy.
 version_at_least|按 PEP 440 规则检查已安装的发行包是否满足最低版本要求。|Check an installed distribution against a minimum version using PEP 440.

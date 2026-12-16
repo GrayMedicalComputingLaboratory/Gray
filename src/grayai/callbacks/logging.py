@@ -7,12 +7,67 @@ import logging
 import sys
 from collections.abc import Iterable, Iterator, Mapping
 from contextlib import contextmanager
+from io import StringIO
 from pathlib import Path
 from typing import Any, TypeVar
+
+import torch
 
 from grayai.utils import optional
 
 _T = TypeVar("_T")
+
+
+def _log_report(console: Any, content: Any) -> None:
+    """Mirror permanent output to the job log without terminal escape sequences."""
+    plain = None
+    for handler in logging.getLogger().handlers:
+        if (
+            isinstance(handler, logging.FileHandler)
+            and handler.name == "file"
+            and handler.stream is not console.file
+            and handler.level <= logging.INFO
+        ):
+            if plain is None:
+                if hasattr(content, "plain"):
+                    plain = content.plain
+                else:
+                    buffer = StringIO()
+                    optional("rich.console", "progress").Console(
+                        file=buffer, width=console.width, force_terminal=False, color_system=None
+                    ).print(content)
+                    plain = buffer.getvalue().rstrip("\n")
+            handler.handle(logging.LogRecord(__name__, logging.INFO, __file__, 0, plain, (), None))
+
+
+class RichModelSummary:
+    """Show per-module parameter counts and a deduplicated model total."""
+
+    def __init__(self, max_depth: int = 1, *, console: Any = None):
+        self.max_depth = max_depth
+        self.console = console
+
+    def show(self, model: torch.nn.Module) -> None:
+        """Include frozen parameters and count shared weights once in the total."""
+        console = (
+            self.console if self.console is not None else optional("rich", "progress").get_console()
+        )
+        table = optional("rich.table", "progress").Table(header_style="bold bright_cyan")
+        text = optional("rich.text", "progress").Text
+        table.add_column("Layer")
+        table.add_column("Type")
+        table.add_column("Parameters", justify="right", no_wrap=True)
+
+        def count(module: torch.nn.Module) -> str:
+            return f"{sum(p.numel() for p in module.parameters()):,}"
+
+        for name, module in model.named_modules():
+            if name and (self.max_depth < 0 or name.count(".") < self.max_depth):
+                table.add_row(text(name), text(type(module).__name__), count(module))
+        table.add_section()
+        table.add_row("Total", "", count(model), style="bold bright_yellow")
+        console.print(table)
+        _log_report(console, table)
 
 
 class ProgressBar:
@@ -162,17 +217,7 @@ class ProgressBar:
 
     def _report(self, line: Any) -> None:
         self.console.print(line, soft_wrap=True)
-        for handler in logging.getLogger().handlers:
-            if (
-                isinstance(handler, logging.FileHandler)
-                and handler.name == "file"
-                and handler.stream is not self.console.file
-                and handler.level <= logging.INFO
-            ):
-                record = logging.LogRecord(
-                    __name__, logging.INFO, __file__, 0, line.plain, (), None
-                )
-                handler.handle(record)
+        _log_report(self.console, line)
 
     def record(self, stage: str, scores: Mapping[str, float]) -> None:
         if not self.enabled:

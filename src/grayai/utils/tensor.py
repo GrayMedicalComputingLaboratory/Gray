@@ -7,16 +7,8 @@ from typing import Any
 
 import torch
 
+from .device import resolve_device as resolve_device
 from .environment import optional
-
-
-def resolve_device(device: str | int | torch.device = "auto") -> torch.device:
-    if device == "auto":
-        device = "cuda" if torch.cuda.is_available() else "cpu"
-    d = torch.device(f"cuda:{device}" if isinstance(device, int) else device)
-    if d.type == "cuda" and (d.index or 0) >= torch.cuda.device_count():
-        raise ValueError("CUDA device unavailable")
-    return d
 
 
 def map_tensors(value: Any, fn: Callable[[torch.Tensor], torch.Tensor]) -> Any:

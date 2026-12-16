@@ -2,6 +2,15 @@
 
 <!-- towncrier release notes start -->
 
+## 0.4.0
+
+- **Breaking change** — Replace imports and calls of `spatial_tta` with `tta`. Existing positional custom views still work. Choose a spatial mode or pass custom views.
+- Seed Python, PyTorch and installed NumPy with `from grayai import seed_everything`. Pass `numpy=False` to leave NumPy untouched. Opt into global rank offsets after process group initialization.
+- Inspect the runtime with `system_info(detailed=True)`, choose a CUDA, XPU, MPS or CPU device with `resolve_device` and clear unused caches with `release_memory`.
+- Add `RichModelSummary`, `AverageMeter`, `freeze` and `unfreeze` for model inspection and training logs.
+- Load matching weights with `load_pretrained`. Use `training_state` and `resume_training` to save and restore optimizer, scheduler, AMP scaler and random states alongside the model.
+- Update the English and Chinese guides, API parameter descriptions and GitHub source links.
+
 ## 0.3.0
 
 - **Breaking change** — Remove `grayai.registry`. Replace registry lookups with direct imports or an application-owned mapping before upgrading.

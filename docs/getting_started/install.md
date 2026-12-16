@@ -1,12 +1,12 @@
 # Install GrayAI
 
-Use Python 3.10+ and install a PyTorch 2.6+ build appropriate for your platform. From this checkout run the following command.
+Use Python 3.10+ and install a PyTorch 2.6+ build appropriate for your platform.
 
 ```bash
-uv pip install .
+python -m pip install -U grayai
 ```
 
-After publication the equivalent command is `pip install grayai`.
+For a local checkout, run `uv pip install .` at the repository root.
 
 | Extra | Feature |
 | --- | --- |
@@ -17,7 +17,7 @@ After publication the equivalent command is `pip install grayai`.
 | visualization, graph | Matplotlib figures and Graphviz graphs |
 | progress, swanlab, tensorboard, wandb | Optional logging interfaces |
 
-Use `uv pip install ".[vision,visualization]"` for selected features or `uv pip install ".[all]"` for the full set. Rendering Graphviz to a file also requires the Graphviz system executable.
+Use `python -m pip install "grayai[vision,visualization]"` for selected features or `python -m pip install "grayai[all]"` for the full set. Rendering Graphviz to a file also requires the Graphviz system executable.
 
 ## Verify installation
 

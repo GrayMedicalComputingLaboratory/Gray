@@ -1,5 +1,58 @@
 # 组件示例
 
+## 检查设备与释放闲置内存
+
+```python
+import torch
+from grayai.utils import release_memory, resolve_device, system_info
+
+print(system_info(detailed=True))
+device = resolve_device()
+batch = torch.ones(4, 8, device=device)
+del batch
+release_memory(device=device)
+```
+
+CUDA 编译版本不能说明当前 GPU 是否可用，请查看详细报告中的 `cuda_available`。建议在任务之间先删除引用，再清理缓存。也可以写 `model, optimizer = release_memory(model, optimizer)`，这两个变量会在函数返回后置空。其他引用仍会保留对象。
+
+## 固定训练随机种子
+
+在创建模型和数据加载器前调用一次。每次重复实验都要重新获取生成器，复用同一个生成器会继续消耗随机序列。
+
+```python
+from grayai import seed_everything
+from grayai.data import make_loader
+from grayai.utils import seed_worker
+from torch import arange
+from torch.utils.data import TensorDataset
+
+generator = seed_everything(42, deterministic=True)
+dataset = TensorDataset(arange(12))
+loader = make_loader(dataset, batch_size=4, shuffle=True,
+                     generator=generator, worker_init_fn=seed_worker)
+```
+
+使用多个工作进程时，设置 `num_workers` 并保留 `worker_init_fn`。默认还会设置已安装的 NumPy 的全局随机种子。要沿用旧版主进程行为，传入 `numpy=False`。独立的 `np.random.default_rng` 需要单独传入种子。确定性模式可能降低速度，且无法保证跨设备或跨版本结果完全相同。
+
+### 在 DDP 中区分各进程的随机序列
+
+初始化进程组后，先用相同种子创建模型，再开启 `rank_offset=True`，让各进程的 Dropout 使用不同的随机序列。将返回的生成器传给数据加载器，区分各进程的数据增强随机序列。未初始化进程组时种子保持不变。所有采样器使用相同的基础种子，每轮迭代前调用 `set_epoch`。示例假定训练代码负责用 DDP 包装模型。
+
+```python
+from torch.utils.data import DistributedSampler
+
+seed_everything(42)
+model = build_model()
+generator = seed_everything(42, rank_offset=True)
+sampler = DistributedSampler(dataset, seed=42, shuffle=True)
+loader = make_loader(dataset, sampler=sampler, batch_size=4, num_workers=2,
+                     generator=generator, worker_init_fn=seed_worker)
+
+for epoch in range(epochs):
+    sampler.set_epoch(epoch)
+    train_one_epoch(model, loader)
+```
+
 ## 判断何时停止训练
 
 可以直接调用组件，也可以将它的 `step` 方法绑定到事件，由应用触发。优先级高的回调先执行，同级按注册顺序执行。保存状态时，管理器用注册名区分回调。
@@ -35,11 +88,11 @@ assert ema.values["w"].item() == 3.
 
 使用 IndexedDataset 保留样本 ID。先按组划分数据，再进行采样。BalancedSampler 采用有放回采样。OOFCollector 每次跟踪一轮交叉验证。使用独立数据进行概率校准。向 find_threshold 传入评分函数，得分相同时会选择最小的阈值。
 
-调用 predict_batch 前，先将外部模型设为评估模式。分割任务中，spatial_tta 会在求平均前将预测结果还原到原始网格。ModelEnsemble 要求样本和类别顺序一致。合并已保存的预测记录时，用 ensemble 按 ID 对齐。记录会保留分数空间和可选的类别顺序。
+调用 predict_batch 前，先将外部模型设为评估模式。分割任务中，tta 会在求平均前将预测结果还原到原始网格。ModelEnsemble 要求样本和类别顺序一致。合并已保存的预测记录时，用 ensemble 按 ID 对齐。记录会保留分数空间和可选的类别顺序。
 
 ## 选择 TTA 模式
 
-将预测函数和批量输入传给 `spatial_tta`。分割时，每个视图的预测都会先还原方向再求平均。分类时设置 `classification=True`，直接对分数求平均。
+将预测函数和批量输入传给 `tta`。分割时，每个视图的预测都会先还原方向再求平均。分类时设置 `classification=True`，直接对分数求平均。
 
 | 模式 | 输入 | 视图 |
 | --- | --- | --- |
@@ -51,15 +104,38 @@ assert ema.values["w"].item() == 3.
 
 ```python
 import torch
-from grayai.inference import spatial_tta
+from grayai.inference import tta
 
 volume = torch.randn(2, 1, 3, 32, 48)
 image = volume[:, :, 1]
 stack = volume[:, 0]
-mask_2d = spatial_tta(torch.sigmoid, image, mode="2d", space="probabilities")
-mask_25d = spatial_tta(lambda x: x.mean(1, keepdim=True), stack, mode="2.5d")
-mask_3d = spatial_tta(torch.sigmoid, volume, mode="3d", space="probabilities")
+mask_2d = tta(torch.sigmoid, image, mode="2d", space="probabilities")
+mask_25d = tta(lambda x: x.mean(1, keepdim=True), stack, mode="2.5d")
+mask_3d = tta(torch.sigmoid, volume, mode="3d", space="probabilities")
 ```
+
+自定义变换时，传入 `views` 并省略 `mode`。下面的例子只对原图和上下翻转的图像推理。分类时设置 `classification=True`，跳过输出逆变换。
+
+```python
+def flip_height(x):
+    return x.flip(-2)
+
+mask = tta(torch.sigmoid, image, views=[(flip_height, flip_height)], space="probabilities")
+```
+
+## 显示模型参数量
+
+安装 `progress` 扩展后，在训练前调用一次 `show(model)`。每行统计该模块及其子模块的参数。总数包含冻结参数，共享权重只算一次，缓冲区不计入。根日志器上名为 `file` 且接受 INFO 消息的文件处理器也会收到纯文本表格。
+
+```python
+from torch import nn
+from grayai.callbacks import RichModelSummary
+
+model = nn.Sequential(nn.Linear(128, 64), nn.ReLU(), nn.Linear(64, 10))
+RichModelSummary(max_depth=1).show(model)
+```
+
+这个模型共有 8,906 个参数。设为 `max_depth=0` 只看总数，设为 `max_depth=-1` 展开全部子模块。
 
 ## 显示训练进度
 

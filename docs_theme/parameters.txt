@@ -41,6 +41,9 @@ _AverageCallback.step.skipped|优化器跳过本次更新时设为 True，平均
 ProfilerCallback.profiler|提供 start()、step() 和 stop() 的性能分析器。|Profiler exposing start(), step() and stop().
 ProfilerCallback.start|启动分析器的步编号，必须非负。|Nonnegative step index at which profiling starts.
 ProfilerCallback.stop|停止采集的步编号，不包含该步，必须大于 start。|Exclusive end of the profiling window, greater than start.
+RichModelSummary.max_depth|显示的模块层数。1 仅列出直接子模块，0 只显示总数，负数展开全部层级。|Number of module levels to display. Use 1 for direct children, 0 for the total alone, or a negative value for all levels.
+RichModelSummary.console|用于显示表格的 Rich Console。省略时使用 Rich 默认控制台。|Rich Console for the table. Omit to use the default Rich console.
+RichModelSummary.show.model|要统计的 PyTorch 模型。每行包含该模块及其子模块的参数，统计时无需执行前向传播。|PyTorch model to inspect. Each row includes the module’s descendants. No forward pass is needed.
 ProgressBar.total|手动调用 step 时的总工作量。未知时用 None 隐藏百分比。|Total units for manual step calls. Use None to hide the percentage for an unknown total.
 ProgressBar.enabled|控制进度条和汇总信息的显示。关闭时无需加载 Rich。|Enable progress and summary output. Disabling it avoids loading Rich.
 ProgressBar.objective|以红色突出显示的目标指标名。设为 None 关闭该高亮。|Metric name to highlight in red. Use None to disable this emphasis.
@@ -135,7 +138,7 @@ inspect_dataset.key|每行中用于检查标识唯一性的字段名。|Field in
 load_manifest.path|要读取并核对指纹的 JSON 清单文件。|JSON manifest to read and verify against its stored fingerprint.
 make_loader.dataset|提供样本的 PyTorch 数据集。|PyTorch dataset supplying the samples.
 make_loader.indices|仅读取这些位置的样本，省略时使用完整数据集。|Subset positions to load. Omit to use the whole dataset.
-make_loader.seed|传给 DataLoader 随机数生成器的种子。|Seed for the generator passed to DataLoader.
+make_loader.seed|用于创建 DataLoader 生成器的种子。显式传入 generator 时优先使用该生成器。|Seed for a new DataLoader generator. An explicit generator takes precedence.
 make_loader.options|传给 DataLoader 的选项，例如 batch_size、shuffle 和 num_workers。|DataLoader options such as batch_size, shuffle and num_workers.
 pad_collate.items|沿首维长度可变的张量列表，其余维度一致。较短的序列在尾部补零。|Tensors of varying lengths on the first axis with matching trailing dimensions. Shorter sequences are padded with zeros.
 save_manifest.path|用于保存样本记录和指纹的 JSON 文件。|Destination JSON file for records and their fingerprint.
@@ -151,7 +154,7 @@ tensor_stats.x|用于统计的非空张量，所有元素都必须是有限值�
 weighted_sampler.weights|每个样本对应一个非负有限权重，至少一个权重大于 0。|One finite nonnegative weight per sample, with at least one positive weight.
 
 ModelEnsemble.predictors|接收同一批输入的预测函数序列，输出张量的形状、类型和设备须一致。|Predictors receiving the same batch. Their outputs must match in shape, dtype and device.
-ModelEnsemble.space blend.space tta.space spatial_tta.space|指定输出为 logits、probabilities 或 values。直接在该空间求平均，概率值须在 [0, 1] 内。|Choose logits, probabilities or values. Averaging uses the supplied scale directly. Probabilities must be in [0, 1].
+ModelEnsemble.space blend.space tta.space|指定输出为 logits、probabilities 或 values。直接在该空间求平均，概率值须在 [0, 1] 内。|Choose logits, probabilities or values. Averaging uses the supplied scale directly. Probabilities must be in [0, 1].
 ModelEnsemble.weights blend.weights ensemble.weights|每个输入结果对应一个非负有限权重，总和须为正。内部归一化，省略时等权。|One finite nonnegative weight per input with a positive sum. Weights are normalized and default to equal shares.
 ModelEnsemble.__call__.batch|原样传给每个预测函数的输入批次。|Input batch passed unchanged to each predictor.
 blend.outputs|待融合的非空浮点张量序列，形状、类型和设备须一致。|Nonempty sequence of floating-point tensors with identical shape, dtype and device.
@@ -168,13 +171,11 @@ predictions.classes|按预测列顺序排列的不重复类别名。没有类别
 predictions.provenance|记录预测来源的文本，例如模型名称或检查点版本。|Text identifying the prediction source, such as a model name or checkpoint version.
 save_predictions.path|写入预测记录的目标文件。|Destination file for the prediction record.
 save_predictions.record|由 predictions 构造的记录，保存前会重新校验。|Record built by predictions, validated again before saving.
-spatial_tta.predict|对每个增强视图运行的预测函数。3D 空间预测须保留批大小和 D、H、W 网格。|Predictor applied to each augmented view. Spatial 3D predictions must preserve the batch size and the D, H, W grid.
-spatial_tta.batch|2D 输入为 […, H, W]，2.5D 为 [B, K, H, W] 或 [B, C, K, H, W]，3D 为 [B, C, D, H, W]。K 是切片数。|Use […, H, W] for 2D, [B, K, H, W] or [B, C, K, H, W] for 2.5D, and [B, C, D, H, W] for 3D. K counts slices.
-spatial_tta.mode|2d 使用水平翻转和 90° 旋转。2.5d 对各切片同步变换并保留顺序。3d 额外沿高度和深度翻转。|2d uses a horizontal flip and a 90° rotation. 2.5d applies them to all slices in order. 3d adds height and depth flips.
-spatial_tta.classification|分类分数设为 True，直接求平均。分割等空间输出保留 False，先逆变换回原坐标再融合。|Use True to average class scores directly. Leave False for spatial outputs such as masks to undo each transform before averaging.
-tta.predict|接收原始或增强批次并返回预测张量的函数。|Function returning a prediction tensor for the original or transformed batch.
-tta.batch|用于原始预测和生成各个增强视图的输入张量。|Input tensor for the original prediction and all augmented views.
-tta.views|一系列（输入变换，输出逆变换）函数对。原始视图会自动加入平均。|Pairs of input transforms and output inverses. The original prediction is included automatically.
+tta.predict|对每个增强视图运行的预测函数。3D 空间预测须保留批大小和 D、H、W 网格。|Predictor applied to each augmented view. Spatial 3D predictions must preserve the batch size and the D, H, W grid.
+tta.batch|2D 输入为 […, H, W]，2.5D 为 [B, K, H, W] 或 [B, C, K, H, W]，3D 为 [B, C, D, H, W]。K 是切片数。|Use […, H, W] for 2D, [B, K, H, W] or [B, C, K, H, W] for 2.5D, and [B, C, D, H, W] for 3D. K counts slices.
+tta.views|自定义（输入变换，输出逆变换）函数对，替代内置模式，不能与 mode 同时指定。始终包含原始预测。空列表仅计算原始预测。|Custom (transform, inverse) pairs replace built-in views. Omit mode when supplying views. The original prediction is always included. An empty list predicts only the original.
+tta.mode|未指定 views 时默认 2d。2d 使用水平翻转和 90° 旋转。2.5d 对各切片同步变换并保留顺序。3d 额外沿高度和深度翻转。|Defaults to 2d without custom views. 2d uses a horizontal flip and a 90° rotation. 2.5d applies them to all slices in order. 3d adds height and depth flips.
+tta.classification|分类分数设为 True，直接求平均。分割等空间输出保留 False，先逆变换回原坐标再融合。|Use True to average class scores directly. Leave False for spatial outputs such as masks to undo each transform before averaging.
 vote.labels|形状为 [模型数, 样本数, …] 的非负 int64 类别索引。沿第 0 维取众数。|Nonnegative int64 class indices shaped [models, samples, …]. Voting takes the mode along axis zero.
 
 OOFCollector.expected assemble_oof.expected|每个样本 ID 对应的验证折编号，键的顺序决定结果顺序。|Validation fold for each sample ID. Key order determines result order.
@@ -267,10 +268,27 @@ optional.name|要导入的 Python 模块路径，例如 PIL.Image。|Python modu
 optional.extra|缺少模块时提示安装的 GrayAI 可选依赖组名，例如 vision。|GrayAI extra to suggest when the module is missing, such as vision.
 require_tensor.value|待检查的对象，必须是 torch.Tensor 实例。|Object to validate as a torch.Tensor.
 require_tensor.ndim|要求的张量维数。省略时只检查类型。|Required tensor rank. Omit to check only the type.
-resolve_device.device|可传设备名、CUDA 编号或 torch.device。auto 优先选择可用的 CUDA，否则使用 CPU。|Device name, CUDA index or torch.device. The auto setting prefers CUDA when available and falls back to CPU.
+resolve_device.device|设备名、CUDA 编号或 torch.device。auto 依次尝试 CUDA、XPU、MPS、CPU。显式指定不可用的加速设备会报错。|Device name, CUDA index or torch.device. Auto tries CUDA, XPU, MPS and CPU in order. An explicitly requested unavailable accelerator raises an error.
+release_memory.objects|可选的待释放对象，每个对象对应一个 None 返回值。要在回收前去掉引用，先用 del 删除变量再无参调用。仍有引用的对象不会释放。|Optional objects, each yielding one None placeholder. To drop references before collection, delete variables first and call with no objects. Live references retain memory.
+release_memory.device|按 resolve_device 规则选择要清理的后端，编号不限制缓存清理范围。CPU 仅运行垃圾回收。|Choose the backend using resolve_device. An index does not restrict backend cache clearing. CPU only runs garbage collection.
+system_info.detailed|默认关闭。开启后探测 CPU、自动选择的设备、CUDA 可用性、cuDNN 版本及所选 CUDA 或 XPU 设备的名称和总显存。|Off by default. Probe CPU information, automatic device selection, CUDA availability, cuDNN version and the names and total memory of visible devices on the selected CUDA or XPU backend.
+AverageMeter.update.value|当前观测值或批次均值，须为有限标量。|Finite scalar observation or batch mean.
+AverageMeter.update.n|正整数权重。输入批次均值时传入批次样本数。|Positive integer weight. Use the batch size for batch means.
+freeze.module unfreeze.module|要原地修改的模块，包含所有子模块。返回该模块。|Module to modify in place, including its children. The same module is returned.
+load_pretrained.model training_state.model resume_training.model|需要加载或保存权重的模型实例。|Model whose weights will be loaded or saved.
+load_pretrained.source|权重文件路径或映射，支持 state_dict、model_state_dict 和 model。优先精确匹配，再去除 module. 和 _orig_mod. 前缀。|Path or mapping with raw weights, state_dict, model_state_dict or model. Exact keys take priority before stripping module. and _orig_mod. prefixes.
+training_state.optimizer resume_training.optimizer|绑定到模型参数的优化器，恢复时参数组顺序应与保存时一致。|Optimizer bound to model parameters. Keep parameter group order unchanged on resume.
+training_state.epoch|恢复时应从哪一轮开始，传入非负整数，不自动加一。|Nonnegative epoch to start from on resume. No increment is applied.
+training_state.scheduler resume_training.scheduler|可选学习率调度器，恢复前先创建并绑定优化器。|Optional learning rate scheduler. Construct it with the optimizer before resuming.
+training_state.scaler resume_training.scaler|可选 AMP GradScaler 实例。|Optional AMP GradScaler instance.
+training_state.generator resume_training.generator|传给 DataLoader 的独立生成器，保存并恢复其状态。|Independent generator supplied to DataLoader. Its state will be saved and restored.
+resume_training.path|用 save_checkpoint 保存的 training_state 文件路径。|Path to training_state saved by save_checkpoint.
+resume_training.restore_rng|是否恢复全局随机状态。独立生成器不受此开关影响。|Restore global random states. This does not affect the explicitly supplied generator.
 restore_rng_state.state|由 capture_rng_state() 保存的随机状态。恢复 CUDA 状态时设备数量须一致。|Snapshot from capture_rng_state(). Restoring CUDA state requires the same device count.
-seed_everything.seed|用于初始化 Python 和 PyTorch 随机数生成器的整数。|Integer seed for Python and PyTorch random generators.
-seed_everything.numpy|同时初始化 NumPy 的随机种子，需要安装 NumPy。|Also seed the NumPy random generator. Requires NumPy.
+seed_everything.seed|用于初始化 Python、PyTorch 和返回的生成器的整数，范围为 −2⁶³ 到 2⁶⁴−1。|Integer from −2⁶³ to 2⁶⁴−1 used for Python, PyTorch and the returned generator.
+seed_everything.numpy|None 自动检测 NumPy，True 要求已安装，False 不改变 NumPy 状态。仅设置全局 np.random，种子取模 2³²。|None detects NumPy, True requires it and False leaves its state untouched. Only global np.random is seeded, using the seed modulo 2³².
+seed_everything.deterministic|None 保持当前设置。True 启用进程级确定性算法，关闭 cuDNN 基准测试，遇到不支持的算子可能报错。False 关闭确定性要求，保留当前基准测试设置。|None preserves existing settings. True requires deterministic algorithms process-wide and disables cuDNN benchmarking. Unsupported operations may raise. False clears the requirement without changing benchmarking.
+seed_everything.rank_offset|默认 False。设为 True 且 PyTorch 进程组已初始化时，使用（基础种子 + 全局 rank）对 2⁶⁴ 取模。未初始化时使用原种子。DistributedSampler 应始终传入所有进程共享的基础种子。|Defaults to False. When True with an initialized PyTorch process group, use (seed + global rank) modulo 2⁶⁴. Otherwise keep the original seed. Give DistributedSampler the shared base seed.
 seed_worker.worker_id|由 DataLoader 传入的工作进程编号。实际种子取自 torch.initial_seed()。|Worker index supplied by DataLoader. The seed itself comes from torch.initial_seed().
 temporary_seed.seed|仅在上下文中生效的 Python 和 PyTorch 随机种子。|Temporary seed for Python and PyTorch inside the context.
 tensor_to_numpy.x|要转换的张量。先脱离计算图并移到 CPU，再复制为 NumPy 数组。|Input tensor to detach, move to CPU and copy into a NumPy array.

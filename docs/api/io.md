@@ -1,5 +1,26 @@
 # grayai.io
 
+::: grayai.io.load_pretrained
+    options:
+      show_root_heading: true
+      show_source: false
+      inherited_members: false
+      members: false
+
+::: grayai.io.resume_training
+    options:
+      show_root_heading: true
+      show_source: false
+      inherited_members: false
+      members: false
+
+::: grayai.io.training_state
+    options:
+      show_root_heading: true
+      show_source: false
+      inherited_members: false
+      members: false
+
 ::: grayai.io.atomic_path
     options:
       show_root_heading: true

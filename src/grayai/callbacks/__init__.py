@@ -4,7 +4,14 @@ from importlib.util import find_spec
 
 from .checkpoint import ModelCheckpoint, OnExceptionCheckpoint
 from .early_stopping import EarlyStopping
-from .logging import CSVLogger, ProgressBar, SwanLabLogger, TensorBoardLogger, WandBLogger
+from .logging import (
+    CSVLogger,
+    ProgressBar,
+    RichModelSummary,
+    SwanLabLogger,
+    TensorBoardLogger,
+    WandBLogger,
+)
 from .scheduling import BatchSizeFinder, GradientAccumulationScheduler
 from .timing import ProfilerCallback, Timer
 
@@ -31,6 +38,7 @@ __all__ = [
     "OnExceptionCheckpoint",
     "ProfilerCallback",
     "ProgressBar",
+    "RichModelSummary",
     "SWACallback",
     "SwanLabLogger",
     "TensorBoardLogger",

@@ -98,6 +98,13 @@
       inherited_members: false
       members: false
 
+::: grayai.callbacks.RichModelSummary
+    options:
+      show_root_heading: true
+      show_source: false
+      inherited_members: false
+      members: false
+
 ::: grayai.callbacks.SWACallback
     options:
       show_root_heading: true

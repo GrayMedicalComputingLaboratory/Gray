@@ -5,7 +5,7 @@ from grayai.io import load_checkpoint, load_weights
 from .ensemble import ModelEnsemble, blend, ensemble, vote
 from .predict import predict_batch, predict_batches
 from .serialization import load_predictions, predictions, save_predictions
-from .tta import spatial_tta, tta
+from .tta import tta
 
 __all__ = [
     "ModelEnsemble",
@@ -18,7 +18,6 @@ __all__ = [
     "predict_batches",
     "predictions",
     "save_predictions",
-    "spatial_tta",
     "tta",
     "vote",
 ]

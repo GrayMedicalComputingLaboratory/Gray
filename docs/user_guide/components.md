@@ -1,5 +1,58 @@
 # Component recipes
 
+## Inspect devices and release unused memory
+
+```python
+import torch
+from grayai.utils import release_memory, resolve_device, system_info
+
+print(system_info(detailed=True))
+device = resolve_device()
+batch = torch.ones(4, 8, device=device)
+del batch
+release_memory(device=device)
+```
+
+The CUDA build version alone does not establish device availability. Check `cuda_available` in the detailed report. Delete references before clearing caches between workloads. You can also use `model, optimizer = release_memory(model, optimizer)` to clear those names on return. Other references keep the objects alive.
+
+## Seed a training run
+
+Call the helper before creating the model and loader. Get a fresh generator for each repeat because reusing one advances its random stream.
+
+```python
+from grayai import seed_everything
+from grayai.data import make_loader
+from grayai.utils import seed_worker
+from torch import arange
+from torch.utils.data import TensorDataset
+
+generator = seed_everything(42, deterministic=True)
+dataset = TensorDataset(arange(12))
+loader = make_loader(dataset, batch_size=4, shuffle=True,
+                     generator=generator, worker_init_fn=seed_worker)
+```
+
+For multiprocessing, set `num_workers` and keep `worker_init_fn`. By default the helper also seeds global NumPy randomness when installed. Pass `numpy=False` for the previous main-process behavior. Seed individual `np.random.default_rng` instances separately. Deterministic mode may reduce performance and cannot guarantee identical results across devices or versions.
+
+### Separate random streams in DDP
+
+After initializing the process group, build the model with the shared seed. Then use `rank_offset=True` for dropout and pass the returned generator to the loader for worker randomness. Without an initialized group the seed stays unchanged. Keep the same base seed on every sampler and call `set_epoch` before iterating. This example assumes your training code wraps the model in DDP.
+
+```python
+from torch.utils.data import DistributedSampler
+
+seed_everything(42)
+model = build_model()
+generator = seed_everything(42, rank_offset=True)
+sampler = DistributedSampler(dataset, seed=42, shuffle=True)
+loader = make_loader(dataset, sampler=sampler, batch_size=4, num_workers=2,
+                     generator=generator, worker_init_fn=seed_worker)
+
+for epoch in range(epochs):
+    sampler.set_epoch(epoch)
+    train_one_epoch(model, loader)
+```
+
 ## Decide when to stop
 
 Call a component directly or connect its step method to a named event. Emit events from your own code. Higher priority runs first, with insertion order breaking ties. Callback state is keyed by registration name.
@@ -35,7 +88,7 @@ Save only trusted tensor and plain data mappings with save_checkpoint. Use a ded
 
 Use IndexedDataset to preserve IDs. Split groups before sampling. BalancedSampler draws with replacement. OOFCollector tracks one repeat at a time. Use disjoint calibration data and supply a scoring callable to find_threshold. A score tie chooses the smallest threshold.
 
-Set external modules to evaluation mode before calling predict_batch. For segmentation, spatial_tta restores the original grid before averaging. ModelEnsemble assumes identical sample and class order. Use ensemble on saved records for ID alignment. Predictions carry their score space and optional class order.
+Set external modules to evaluation mode before calling predict_batch. For segmentation, tta restores the original grid before averaging. ModelEnsemble assumes identical sample and class order. Use ensemble on saved records for ID alignment. Predictions carry their score space and optional class order.
 
 ## Choose a TTA mode
 
@@ -51,15 +104,38 @@ Supply a preassembled slice stack for 2.5D. Replace the sample functions below w
 
 ```python
 import torch
-from grayai.inference import spatial_tta
+from grayai.inference import tta
 
 volume = torch.randn(2, 1, 3, 32, 48)
 image = volume[:, :, 1]
 stack = volume[:, 0]
-mask_2d = spatial_tta(torch.sigmoid, image, mode="2d", space="probabilities")
-mask_25d = spatial_tta(lambda x: x.mean(1, keepdim=True), stack, mode="2.5d")
-mask_3d = spatial_tta(torch.sigmoid, volume, mode="3d", space="probabilities")
+mask_2d = tta(torch.sigmoid, image, mode="2d", space="probabilities")
+mask_25d = tta(lambda x: x.mean(1, keepdim=True), stack, mode="2.5d")
+mask_3d = tta(torch.sigmoid, volume, mode="3d", space="probabilities")
 ```
+
+For custom views, supply `views` and omit `mode`. This example predicts only the original and a vertical flip. Set `classification=True` to skip output inverses for class scores.
+
+```python
+def flip_height(x):
+    return x.flip(-2)
+
+mask = tta(torch.sigmoid, image, views=[(flip_height, flip_height)], space="probabilities")
+```
+
+## Show model parameter counts
+
+Install the `progress` extra and call `show(model)` once before training. Each row includes the module’s children. The model total counts shared weights once, includes frozen parameters and excludes buffers. A root file handler named `file` that accepts INFO messages also receives a plain-text table.
+
+```python
+from torch import nn
+from grayai.callbacks import RichModelSummary
+
+model = nn.Sequential(nn.Linear(128, 64), nn.ReLU(), nn.Linear(64, 10))
+RichModelSummary(max_depth=1).show(model)
+```
+
+The total is 8,906 parameters. Use `max_depth=0` for the total alone or `max_depth=-1` for all nested modules.
 
 ## Display training progress
 

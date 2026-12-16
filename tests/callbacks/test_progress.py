@@ -3,8 +3,9 @@ import re
 from io import StringIO
 
 import pytest
+import torch
 
-from grayai.callbacks import ProgressBar
+from grayai.callbacks import ProgressBar, RichModelSummary
 from grayai.callbacks.logging import RichProgressBar
 from grayai.callbacks.timing import ProgressBar as LegacyBar
 
@@ -25,6 +26,44 @@ def make_console(terminal=False):
         no_color=False,
         width=160,
     )
+
+
+@pytest.mark.parametrize("depth", [0, 1, 2, -1])
+def test_model_summary_depth_and_counts(depth):
+    console = make_console()
+    model = torch.nn.Module()
+    model.encoder = torch.nn.Sequential(torch.nn.Linear(32, 32), torch.nn.ReLU())
+    model.head = torch.nn.Linear(32, 32, bias=False)
+    model.head.weight = model.encoder[0].weight
+    model.head.requires_grad_(False)
+    model.register_buffer("mask", torch.ones(8))
+    model.offset = torch.nn.Parameter(torch.zeros(3))
+    RichModelSummary(max_depth=depth, console=console).show(model)
+    output = console.file.getvalue()
+    assert all(header in output for header in ("Layer", "Type", "Parameters"))
+    assert re.search(r"Total.*1,059", output)
+    assert ("encoder" in output) == (depth != 0)
+    assert ("encoder.0" in output) == (depth in (2, -1))
+    if depth:
+        assert re.search(r"encoder .*Sequential.*1,056", output)
+        assert re.search(r"head .*Linear.*1,024", output)
+
+
+def test_model_summary_job_log(tmp_path, monkeypatch):
+    console = make_console(terminal=True)
+    path = tmp_path / "training.log"
+    job = logging.FileHandler(path, encoding="utf-8", delay=True)
+    job.name = "file"
+    monkeypatch.setattr(logging.getLogger(), "handlers", [job])
+    try:
+        RichModelSummary(console=console).show(torch.nn.Sequential(torch.nn.Linear(4, 2)))
+    finally:
+        job.close()
+    terminal = console.file.getvalue()
+    assert "\x1b[" in terminal
+    plain = path.read_text(encoding="utf-8")
+    assert plain == re.sub(r"\x1b\[[0-9;]*m", "", terminal)
+    assert plain.count("Total") == 1 and re.search(r"Total.*10", plain)
 
 
 def test_epoch_summary_and_checkpoint():

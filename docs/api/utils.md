@@ -1,5 +1,26 @@
 # grayai.utils
 
+::: grayai.utils.AverageMeter
+    options:
+      show_root_heading: true
+      show_source: false
+      inherited_members: false
+      members: false
+
+::: grayai.utils.freeze
+    options:
+      show_root_heading: true
+      show_source: false
+      inherited_members: false
+      members: false
+
+::: grayai.utils.unfreeze
+    options:
+      show_root_heading: true
+      show_source: false
+      inherited_members: false
+      members: false
+
 ::: grayai.utils.Stopwatch
     options:
       show_root_heading: true
@@ -43,6 +64,13 @@
       members: false
 
 ::: grayai.utils.require_tensor
+    options:
+      show_root_heading: true
+      show_source: false
+      inherited_members: false
+      members: false
+
+::: grayai.utils.release_memory
     options:
       show_root_heading: true
       show_source: false

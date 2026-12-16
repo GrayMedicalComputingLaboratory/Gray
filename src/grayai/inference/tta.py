@@ -9,41 +9,56 @@ from torch import Tensor
 
 from .ensemble import blend
 
+_Transform = Callable[[Tensor], Tensor]
+
 
 @torch.inference_mode()
 def tta(
     predict: Callable[[Tensor], Tensor],
     batch: Tensor,
-    views: Iterable[tuple[Callable, Callable]],
+    views: Iterable[tuple[_Transform, _Transform]] | None = None,
     *,
-    space: str = "logits",
-) -> Tensor:
-    """Include the original and restore each additional view before reduction."""
-    values = [predict(batch)]
-    for transform, inverse in views:
-        if not callable(inverse):
-            raise ValueError("missing inverse mapping")
-        values.append(inverse(predict(transform(batch))))
-    return blend(values, space=space)
-
-
-def spatial_tta(
-    predict: Callable[[Tensor], Tensor],
-    batch: Tensor,
-    *,
-    mode: str = "2d",
+    mode: str | None = None,
     classification: bool = False,
     space: str = "logits",
 ) -> Tensor:
-    """Average aligned predictions from an image, slice stack or volume.
+    """Average the original prediction with aligned test-time views.
 
-    The default 2D mode operates on the last two axes. For 2.5D, supply
-    [B, K, H, W] or [B, C, K, H, W]. Every slice receives the same transform,
-    preserving slice order and allowing a center-slice prediction. For 3D,
-    supply [B, C, D, H, W]. Extra D and H flips preserve the depth axis.
-    Classification scores are averaged without spatial inversion.
+    Without custom views, use 2D by default, 2.5D for ordered slice stacks,
+    or 3D for volumes. Custom (transform, inverse) pairs replace the presets.
+    Classification scores skip all inverses. Call model.eval() before inference.
     """
-    mode = mode.lower()
+    if views is not None and mode is not None:
+        raise ValueError("choose either mode or custom views")
+    if views is None:
+        mode = "2d" if mode is None else mode.lower()
+        views = _spatial_views(batch, mode)
+
+    def run(view: Tensor) -> Tensor:
+        result = predict(view)
+        if classification or mode is None:
+            return result
+        # A missing depth dimension would silently flip the channel axis instead.
+        if mode == "3d" and (
+            result.ndim not in (4, 5)
+            or result.shape[0] != view.shape[0]
+            or result.shape[-3:] != view.shape[-3:]
+        ):
+            raise ValueError("3D predictions must retain the input D, H, W grid")
+        if result.ndim < 2:
+            raise ValueError("expected spatial predictions, use classification=True for scores")
+        return result
+
+    values = [run(batch)]
+    for transform, inverse in views:
+        if not callable(transform) or not callable(inverse):
+            raise ValueError("expected callable transform and inverse mapping")
+        result = run(transform(batch))
+        values.append(result if classification else inverse(result))
+    return blend(values, space=space)
+
+
+def _spatial_views(batch: Tensor, mode: str) -> list[tuple[_Transform, _Transform]]:
     if mode == "2d":
         if batch.ndim < 2:
             raise ValueError("2D TTA requires at least two spatial axes [..., H, W]")
@@ -71,26 +86,7 @@ def spatial_tta(
     def undo(t: Tensor) -> Tensor:
         return t.rot90(-1, (-2, -1))
 
-    def identity(t: Tensor) -> Tensor:
-        return t
-
-    views = [(flip_width, flip_width), (turn, undo)]
+    views: list[tuple[_Transform, _Transform]] = [(flip_width, flip_width), (turn, undo)]
     if mode == "3d":
         views.extend([(flip_height, flip_height), (flip_depth, flip_depth)])
-    if classification:
-        return tta(predict, batch, [(transform, identity) for transform, _ in views], space=space)
-
-    def predict_grid(view: Tensor) -> Tensor:
-        result = predict(view)
-        # A missing depth dimension would silently flip the channel axis instead.
-        if mode == "3d" and (
-            result.ndim not in (4, 5)
-            or result.shape[0] != view.shape[0]
-            or result.shape[-3:] != view.shape[-3:]
-        ):
-            raise ValueError("3D predictions must retain the input D, H, W grid")
-        if result.ndim < 2:
-            raise ValueError("expected spatial predictions, use classification=True for scores")
-        return result
-
-    return tta(predict_grid, batch, views, space=space)
+    return views
