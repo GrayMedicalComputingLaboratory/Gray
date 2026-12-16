@@ -139,13 +139,20 @@ def exports(domain):
         for stmt in init.body
         if isinstance(stmt, ast.Assign) and ast.unparse(stmt.targets[0]) == "__all__"
     )
-    directives = re.findall(
-        r"^::: grayai\." + domain + r"\.(\w+)$", read(ROOT / "docs" / "api" / f"{domain}.md"), re.M
-    )
+    page = read(ROOT / "docs" / "api" / f"{domain}.md")
+    sections = re.split(r"^::: grayai\." + domain + r"\.(\w+)$", page, flags=re.M)
+    directives = sections[1::2]
     if sorted(names) != sorted(directives):
         raise PluginError(
             f"{domain} directives disagree with __all__: {set(names) ^ set(directives)}"
         )
+    examples = {}
+    for name, section in zip(directives, sections[2::2], strict=True):
+        blocks = re.findall(r"^```python\n(.+?)\n```$", section, re.M | re.S)
+        if len(blocks) != 1:
+            raise PluginError(f"Expected one Python example for grayai.{domain}.{name}")
+        compile(blocks[0], f"grayai.{domain}.{name} example", "exec")
+        examples[name] = blocks[0]
     imports = {
         alias.asname or alias.name: (stmt.module, alias.name)
         for stmt in init.body
@@ -175,7 +182,7 @@ def exports(domain):
     missing = set(names) - definitions.keys()
     if missing:
         raise PluginError(f"Missing public definitions in grayai.{domain}: {sorted(missing)}")
-    return names, definitions
+    return examples, definitions
 
 
 def catalog():
@@ -201,12 +208,13 @@ def catalog():
         raise PluginError(f"Check translated modules: {domains ^ modules.keys()}")
 
     for key, module in modules.items():
-        names, definitions = exports(key)
+        examples, definitions = exports(key)
         entries = module["entries"]
-        if set(names) != entries.keys():
-            raise PluginError(f"Check translations for {key}: {set(names) ^ entries.keys()}")
-        for name in names:
+        if examples.keys() != entries.keys():
+            raise PluginError(f"Check translations for {key}: {examples.keys() ^ entries.keys()}")
+        for name, example in examples.items():
             entry = entries[name]
+            entry["example"] = example
             entry.update(describe(definitions[name], definitions, docs, outputs))
             entry["kind"] = "class" if isinstance(definitions[name], ast.ClassDef) else "def"
             entry["id"] = f"grayai.{key}.{name}"

@@ -7,12 +7,33 @@
       inherited_members: false
       members: false
 
+```python
+from pathlib import Path
+from grayai.callbacks import CSVLogger
+
+path = Path("runs/demo/metrics.csv")
+logger = CSVLogger(path)
+logger.log(step=1, values={"loss": 0.42, "accuracy": 0.81})
+logger.log(step=2, values={"loss": 0.31, "accuracy": 0.87})
+print(path.read_text(encoding="utf-8"))
+```
+
 ::: grayai.callbacks.EarlyStopping
     options:
       show_root_heading: true
       show_source: false
       inherited_members: false
       members: false
+
+```python
+from grayai.callbacks import EarlyStopping
+
+stop = EarlyStopping(mode="min", patience=1)
+for epoch, loss in enumerate([0.40, 0.32, 0.35, 0.37], start=1):
+    if stop.step(loss):
+        print(epoch)  # 4
+        break
+```
 
 ::: grayai.callbacks.ModelCheckpoint
     options:
@@ -21,12 +42,49 @@
       inherited_members: false
       members: false
 
+```python
+from tempfile import TemporaryDirectory
+import torch
+from grayai.callbacks import ModelCheckpoint
+
+def save(path, state, *, step):
+    torch.save({"step": step, "model": state}, path)
+
+model = torch.nn.Linear(8, 2)
+with TemporaryDirectory() as folder:
+    keep = ModelCheckpoint(folder, mode="min", k=1, writer=save)
+    first = keep.step(0.42, 0, model.state_dict)
+    best = keep.step(0.31, 1, model.state_dict)
+    assert best.is_file() and not first.exists()
+    print(best.name)  # step-1.pt
+```
+
 ::: grayai.callbacks.OnExceptionCheckpoint
     options:
       show_root_heading: true
       show_source: false
       inherited_members: false
       members: false
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import torch
+from grayai.callbacks import OnExceptionCheckpoint
+
+def save(path, state, *, step):
+    torch.save({"step": step, "model": state}, path)
+
+model = torch.nn.Linear(8, 2)
+with TemporaryDirectory() as folder:
+    path = Path(folder) / "interrupted.pt"
+    backup = OnExceptionCheckpoint(path, writer=save)
+    try:
+        with backup.capture(model.state_dict, step=12):
+            raise RuntimeError("Demo interruption")
+    except RuntimeError as error:
+        print(error, path.is_file())  # Demo interruption True
+```
 
 ::: grayai.callbacks.Profiler
     options:
@@ -35,12 +93,43 @@
       inherited_members: false
       members: false
 
+```python
+import torch
+from grayai.callbacks import Profiler
+
+cpu = torch.profiler.ProfilerActivity.CPU
+trace = torch.profiler.profile(activities=[cpu])
+window = Profiler(trace, start=1, stop=3)
+try:
+    for step in range(4):
+        window.step(step)
+        x = torch.randn(32, 32)
+        y = x @ x.T
+finally:
+    window.close()
+print(trace.key_averages().table(row_limit=3))
+```
+
 ::: grayai.callbacks.ProgressBar
     options:
       show_root_heading: true
       show_source: false
       inherited_members: false
       members: false
+
+```python
+# pip install "grayai[progress]"
+from time import perf_counter
+from grayai.callbacks import ProgressBar
+
+losses = [0.6, 0.4, 0.2]
+with ProgressBar().display() as bar:
+    start = perf_counter()
+    bar.begin_epoch(epoch=0, total=1, lr=0.001)
+    total = sum(bar.wrap(losses, total=len(losses), label="train"))
+    bar.record("train", {"loss": total / len(losses)})
+    bar.end_epoch(seconds=perf_counter() - start)
+```
 
 ::: grayai.callbacks.RichModelSummary
     options:
@@ -49,12 +138,33 @@
       inherited_members: false
       members: false
 
+```python
+# pip install "grayai[progress]"
+from torch import nn
+from grayai.callbacks import RichModelSummary
+
+model = nn.Sequential(nn.Linear(8, 4), nn.ReLU(), nn.Linear(4, 2))
+RichModelSummary(max_depth=1).show(model)  # 36 + 10 = 46
+```
+
 ::: grayai.callbacks.SwanLabLogger
     options:
       show_root_heading: true
       show_source: false
       inherited_members: false
       members: false
+
+```python
+# pip install "grayai[swanlab]"
+from grayai.callbacks import SwanLabLogger
+
+logger = SwanLabLogger(project="grayai-demo", mode="offline")
+try:
+    logger.log(1, {"epoch": 1, "train/loss": 0.32})
+    logger.log(1, {"epoch": 1, "val/loss": 0.36})
+finally:
+    logger.close()
+```
 
 ::: grayai.callbacks.TensorBoardLogger
     options:
@@ -63,12 +173,36 @@
       inherited_members: false
       members: false
 
+```python
+# pip install "grayai[tensorboard]"
+from grayai.callbacks import TensorBoardLogger
+
+logger = TensorBoardLogger(directory="runs/demo")
+try:
+    for step, loss in enumerate([0.42, 0.31, 0.25]):
+        logger.log(step, {"train/loss": loss})
+finally:
+    logger.close()
+
+# tensorboard --logdir runs/demo
+```
+
 ::: grayai.callbacks.Timer
     options:
       show_root_heading: true
       show_source: false
       inherited_members: false
       members: false
+
+```python
+from grayai.callbacks import Timer
+
+timer = Timer()
+timer.start()
+total = sum(range(100_000))
+seconds = timer.stop()
+print(f"{total} in {seconds * 1000:.2f} ms")
+```
 
 ::: grayai.callbacks.seed_everything
     options:
@@ -77,6 +211,17 @@
       inherited_members: false
       members: false
 
+```python
+import torch
+from grayai.callbacks import seed_everything
+
+rng = seed_everything(42)
+order = torch.randperm(8, generator=rng)
+again = torch.randperm(8, generator=seed_everything(42))
+assert torch.equal(order, again)
+print(order.tolist())
+```
+
 ::: grayai.callbacks.seed_worker
     options:
       show_root_heading: true
@@ -84,9 +229,32 @@
       inherited_members: false
       members: false
 
+```python
+from torch.utils.data import DataLoader
+from grayai.callbacks import seed_everything, seed_worker
+
+if __name__ == "__main__":
+    loader = DataLoader(
+        range(12), batch_size=4, shuffle=True, num_workers=2,
+        generator=seed_everything(42), worker_init_fn=seed_worker,
+    )
+    for batch in loader:
+        print(batch.tolist())
+```
+
 ::: grayai.callbacks.WandBLogger
     options:
       show_root_heading: true
       show_source: false
       inherited_members: false
       members: false
+
+```python
+# pip install "grayai[wandb]"
+import wandb
+from grayai.callbacks import WandBLogger
+
+with wandb.init(project="grayai-demo", mode="offline") as run:
+    logger = WandBLogger(run)
+    logger.log(step=1, values={"train/loss": 0.32})
+```

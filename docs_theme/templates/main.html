@@ -50,7 +50,7 @@
     html.lang = (query.get('lang') || saved('lang')) === 'en' ? 'en' : 'zh-CN';
     html.dataset.theme = (query.get('theme') || saved('theme')) === 'light' ? 'light' : 'dark';
   </script>
-  <link rel="stylesheet" href="{{ root }}assets/reference.css">
+  <link rel="stylesheet" href="{{ root }}assets/reference.css?v={{ revision }}">
   <script defer src="{{ root }}assets/reference-index.js?v={{ revision }}"></script>
   <script defer src="{{ root }}assets/reference.js?v={{ revision }}"></script>
 </head>
@@ -125,6 +125,10 @@
           <p>{{ t(*item.text) }}</p>
           <pre><code class="import">{{ ('from grayai.' ~ domain ~ ' import ' ~ item.name)|python_code|safe }}</code><code class="signature">{{ item.sig|python_code|safe }}</code></pre>
           {{ parameters(item) }}
+          <div class="example">
+            <h3>{{ t('示例','Example') }}</h3>
+            <pre><code class="language-python">{{ item.example|python_code|safe }}</code></pre>
+          </div>
           {% if item.methods %}
           <details class="methods"><summary>{{ t('查看方法','Methods') }} · {{ item.methods|length }}</summary>
             {% for method in item.methods %}
