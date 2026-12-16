@@ -1,0 +1,43 @@
+site_name: GrayAI Documentation
+theme:
+  name: material
+  custom_dir: docs_theme/templates
+  font: false
+hooks:
+  - docs_theme/build.py
+watch:
+  - docs_theme
+  - src/grayai
+plugins:
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          options:
+            show_signature_annotations: true
+            show_if_no_docstring: true
+            docstring_style: google
+exclude_docs: |
+  /index.html
+  /api.html
+  /SDK.md
+  /EXTENDING.md
+  /COMMERCIAL_BASELINE.md
+  /ARCHITECTURE.md
+nav:
+  - Home: index.md
+  - Getting started: getting_started/install.md
+  - User guide: user_guide/components.md
+  - API:
+      - callbacks: api/callbacks.md
+      - optim: api/optim.md
+      - losses: api/losses.md
+      - data: api/data.md
+      - inference: api/inference.md
+      - evaluation: api/evaluation.md
+      - profiling: api/profiling.md
+      - visualization: api/visualization.md
+      - io: api/io.md
+      - registry: api/registry.md
+      - utils: api/utils.md
+  - Architecture proposal: architecture/grayai-specification.md

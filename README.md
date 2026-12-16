@@ -1,3 +1,25 @@
+# GrayAI
+
+Independent Components, Unified Ecosystem.
+
+GrayAI provides modular PyTorch engineering utilities. The new package is in
+[`src/grayai`](src/grayai). See the [installation guide](docs/getting_started/install.md),
+[component recipes](docs/user_guide/components.md), [bilingual API reference](https://graymedicalcomputinglaboratory.github.io/Gray/) and [中文说明](README.zh-CN.md).
+
+```bash
+uv pip install .
+```
+
+```python
+from grayai.callbacks import EarlyStopping
+
+stop = EarlyStopping(patience=1)
+assert [stop.step(x) for x in (0.5, 0.6, 0.7)] == [False, False, True]
+```
+
+<details>
+<summary>Legacy Gray CV Framework v0.5.1 documentation</summary>
+
 <p align="center">
   <img src="https://raw.githubusercontent.com/GrayMedicalComputingLaboratory/Gray/main/docs/assets/gray.png" alt="Gray Medical Computing Laboratory" width="360">
 </p>
@@ -9,7 +31,7 @@ Gray is a reusable computer-vision framework and project scaffold. It provides c
 ## Install
 
 ```bash
-python -m pip install --upgrade "gray @ git+ssh://git@github.com/GrayMedicalComputingLaboratory/Gray.git@main"
+python -m pip install --upgrade "gray @ git+ssh://git@github.com/GrayMedicalComputingLaboratory/Gray.git@v0.5.1"
 ```
 
 Optional dependencies:
@@ -60,8 +82,8 @@ python train.py --config config/base.yaml
 Projects can also expose `train`, `validate`, `analyze`, `predict`, or `local_infer` functions using `package.module:function` entrypoints in a self-contained YAML. Gray passes the resolved config dictionary to that function and writes dictionary results to the stage output directory.
 
 ```bash
-gray train --config configs/experiment.yaml
-gray validate --config configs/experiment.yaml
+gray train --config configs/base.yaml
+gray validate --config configs/base.yaml
 ```
 
 The config filename determines `experiment_id`. Relative paths resolve from the config file's directory. Hydra `defaults` and config groups are not supported. `gray.experiment.artifact_dir(config, stage)` provides a deterministic local output path.
@@ -91,4 +113,6 @@ uv run pytest -q tests
 uv build
 ```
 
-See [Architecture](docs/ARCHITECTURE.md), [Extending Gray](docs/EXTENDING.md), and [API Reference](https://graymedicalcomputinglaboratory.github.io/Gray/api.html).
+See [Architecture](docs/ARCHITECTURE.md), [Extending Gray](docs/EXTENDING.md), [Commercial Baseline](docs/COMMERCIAL_BASELINE.md), and the [API Reference](https://graymedicalcomputinglaboratory.github.io/Gray/api.html). The API Reference documents public inputs, outputs, errors, and runnable call patterns; project-generated training APIs are documented in each generated project's `source/README.md`.
+
+</details>

@@ -4,6 +4,12 @@ __pycache__/
 .pytest_cache/
 outputs/
 data/
+/.venv-grayai/
+/.grayai-build/
+/site/
+.coverage*
+!/src/grayai/data/
+!/tests/data/
 *.pt
 *.pth
 *.ckpt

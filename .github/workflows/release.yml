@@ -1,0 +1,90 @@
+name: Publish GrayAI
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        required: true
+        type: choice
+        options: [testpypi, pypi]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+  artifacts:
+    needs: checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.12'
+      - name: Require matching GrayAI release tag and license
+        run: |
+          test -s LICENSE
+          version=$(uv version --short)
+          test "$GITHUB_REF" = "refs/tags/grayai-v$version"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - run: uv build --no-sources --out-dir dist
+      - run: uvx twine check --strict dist/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: distributions
+          path: dist/
+          if-no-files-found: error
+  testpypi:
+    needs: artifacts
+    runs-on: ubuntu-latest
+    environment: testpypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: distributions
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+          skip-existing: true
+  validate:
+    needs: testpypi
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: distributions
+          path: dist
+      - name: Verify uploaded files and smoke-test the staged wheel
+        run: |
+          version=$(uv version --short)
+          curl -fsS --retry 8 --retry-all-errors --retry-delay 8 "https://test.pypi.org/pypi/grayai/$version/json" -o metadata.json
+          mkdir staged
+          for file in dist/*; do
+            url=$(jq -er --arg name "$(basename "$file")" '.urls[] | select(.filename == $name) | .url' metadata.json)
+            curl -fsS "$url" -o "staged/$(basename "$file")"
+            cmp "$file" "staged/$(basename "$file")"
+          done
+          uv venv
+          uv pip install staged/*.whl
+          uv pip check
+          .venv/bin/python -I examples/classification/example.py
+  pypi:
+    if: inputs.target == 'pypi'
+    needs: validate
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: distributions
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1

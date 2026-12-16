@@ -1,0 +1,130 @@
+[callbacks] 回调|Callbacks|早停、检查点与训练过程监控|Early stopping, checkpoints and monitoring|activity
+EarlyStopping|每次验证后调用 step(value) 判断是否早停。连续未改善次数超过 patience 时返回 True，直到 reset()。mode 决定最小化或最大化，改善幅度须严格超过 min_delta。|Call step(value) after validation to check for early stopping. It returns True once missed improvements exceed patience and stays True until reset(). Set mode to min or max. Improvements must exceed min_delta.
+ModelCheckpoint|通过 step(value, step, state) 按分数或步数保留 k 个检查点。state 是延迟取值的函数。请使用独立目录。|Keep k checkpoints by score or step. Pass a state supplier to step(value, step, state) and use a dedicated directory.
+Callback|可选的生命周期钩子基类。只需重写要监听的 on_* 方法，事件参数由调用方提供。|Optional lifecycle base class. Override the on_* hooks you need. The caller supplies keyword arguments.
+CallbackManager|用 add 注册回调，通过 emit 分发事件。优先级高的先执行，同级按注册顺序执行。状态按注册名保存。|Register handlers with add and dispatch with emit. Higher priority runs first, then registration order. State is keyed by name.
+BatchSizeFinder|在闭区间内二分查找可用的最大批量，返回结果和尝试记录。试运行函数需自行恢复状态。|Binary-search an inclusive range for the largest feasible batch. Returns the size and trial history. Each trial must restore its own state.
+CSVLogger|将步数和标量字典追加到 CSV。每行的字段须一致，step 是保留列。|Append a step and named scalars to CSV. Columns must stay consistent. The step column is reserved.
+DeviceStatsMonitor|按间隔记录时间戳和内存字节数。CPU 进程统计需要 profiling 扩展，未到采样步时返回 None。|Sample timestamps and memory in bytes at a fixed interval. CPU readings require the profiling extra. Other steps return None.
+GradientAccumulationScheduler|在累积窗口起点查询当前累积步数。调度表必须包含起点 0。|Query the accumulation factor at each window boundary. The schedule must include index zero.
+GradientMonitor|读取具名参数的梯度范数。缺少梯度时返回 None，不修改梯度。|Read gradient norms by parameter name without changing them. Missing gradients yield None.
+LearningRateMonitor|读取优化器各参数组的当前学习率，返回按组编号索引的字典。|Read current learning rates into a dictionary keyed by optimizer group index.
+ModelEMACallback|按成功更新的索引和间隔维护指数移动平均。跳过更新时传入 skipped=True。|Update the exponential moving average on the specified cadence. Pass skipped=True for a skipped optimizer update.
+OnExceptionCheckpoint|在 capture 上下文中发生异常时尝试保存状态。保存失败可通过 save_error 查看，原异常继续抛出。|Attempt a recovery save on exceptions inside capture. Inspect save_error for writer failures. The original exception propagates.
+ProfilerCallback|在指定步数区间启动、推进和停止外部分析器。提前退出时调用 close()。|Start, advance and stop a supplied profiler over a step window. Call close() on early exit.
+ProgressBar|显示已完成数量。总量可未知，启用时需要 progress 扩展，结束后调用 close()。|Display completed work with an optional total. Requires the progress extra when enabled. Call close() when done.
+SWACallback|从 start 开始按 every 指定的间隔对张量快照做等权平均。|Average tensor snapshots with equal weights every specified interval starting at start.
+TensorBoardLogger|向 TensorBoard 写入标量。close() 刷新缓冲区，只关闭组件自己创建的写入器。|Write scalar events to TensorBoard. close() flushes all writers and closes only owned writers.
+TerminateOnNaN|检查标量或张量中的 NaN 和无穷值。发现异常时返回 True，也可选择抛出异常。|Return True for NaN or infinity in a scalar or tensor. Optionally raise a floating-point error.
+Timer|调用 start() 开始计时，stop() 返回经过的秒数。默认使用单调时钟。|Start with start() and get elapsed seconds from stop(). Uses a monotonic clock by default.
+WandBLogger|向已有的 W&B 运行记录写入标量。登录、创建和结束运行由调用方负责。|Log scalars to a supplied W&B run. The caller owns login, initialization and shutdown.
+[optim] 优化工具|Optimization|优化器、梯度与权重平均|Optimizers, gradients and weight averaging|sliders
+ModelEMA|使用指数衰减更新具名张量的独立副本。每次参数更新成功后调用 update，整数缓冲区直接复制。|Maintain detached exponential averages of named tensors. Call update after a successful step. Integer buffers are copied.
+SWA|对传入的张量快照做等权平均，结果可从 values 读取。|Maintain an equal-weight average of snapshots and read the result from values.
+TensorAverage|decay 为空时使用等权平均，否则使用指数平均。更新时名称、形状、类型和设备必须一致。|Use an arithmetic average when decay is None, otherwise an exponential average. Keys, shapes, dtypes and devices must match.
+accumulation_step|按从零开始的微批索引，返回损失缩放系数和是否到达更新边界。末尾不足一组时按实际长度缩放。|Return the loss multiplier and update boundary for a zero-based microbatch index. A short final window uses its actual length.
+clip_grad_norm|按 scale 还原梯度后原地裁剪，返回裁剪前的范数。已完成反缩放时保持 scale=1。|Unscale and clip gradients in place. Return the pre-clipping norm. Leave scale at one for already unscaled gradients.
+clip_gradients_|原地限制总梯度范数，返回原范数。遇到非有限值时抛出异常。|Clip total gradient norm in place and return the original norm. Nonfinite values raise an error.
+create_optimizer|按名称或构造函数创建优化器，支持 Adam、AdamW 和 SGD。额外参数传给构造函数。|Create Adam, AdamW or SGD by name, or pass a constructor. Extra arguments go to the constructor.
+create_scheduler|将学习率调度器绑定到已有优化器。可选 step、cosine、plateau、linear 或自定义构造函数。|Bind a step, cosine, plateau or linear scheduler to an optimizer, or supply a constructor.
+gradient_norms|返回具名参数各自的梯度范数，未参与求导的参数对应 None。|Return a norm for each named parameter, using None for missing gradients.
+move_optimizer_state_|将优化器状态中的嵌套张量移到指定设备，原地更新状态。|Move tensors nested in optimizer state to a target device in place.
+parameter_groups|按层编号和权重衰减策略构造参数组。层编号越小，学习率衰减越多。拒绝重复参数。|Group parameters by layer ID and weight decay. Lower layer IDs receive more learning-rate decay. Duplicate parameters are rejected.
+warmup_factor|计算从 start 线性增加到 1 的预热倍率。预热长度为 0 时始终返回 1。|Compute a linear warmup multiplier from start to one. Zero warmup steps return one.
+[losses] 损失函数|Losses|分类、分割、检测与对比学习|Classification, segmentation and detection|curve
+FocalLoss|多分类焦点损失，输入为 [N,C,…] 的 logits 和 [N,…] 的整数标签。gamma=0 时退化为交叉熵。|Multiclass focal loss for [N,C,…] logits and [N,…] integer labels. At gamma zero it reduces to cross entropy.
+DiceLoss|用于二分类或多标签分割的软 Dice 损失。预测和目标须同形，输入为未经 Sigmoid 的 logits。|Soft Dice loss for binary or multilabel segmentation. Supply raw logits and targets of the same shape.
+MultiTaskLoss|为每个任务学习独立的对数方差。输入按固定顺序排列的一维标量损失向量。|Learn a log variance per task from a one-dimensional vector of scalar losses in fixed task order.
+combine_losses|按名称加权求和。损失字典与权重字典的键必须完全一致。|Compute a weighted sum by name. Loss and weight keys must match exactly.
+contrastive_loss|对成对的 [N,D] 嵌入计算双向 InfoNCE，同一行视为正样本对。温度必须为正。|Compute symmetric InfoNCE on aligned [N,D] embeddings. Matching rows form positives. Temperature must be positive.
+dice_loss|对各通道分别计算平滑 Dice 损失并求均值。输入形状为 [N,C,空间维度…]。|Average smoothed Dice loss over samples and channels using [N,C,spatial…] tensors.
+focal_loss|对多分类交叉熵按预测难度加权，可用 none、sum 或 mean 归约。|Weight multiclass cross entropy by prediction difficulty with none, sum or mean reduction.
+giou_loss|对逐行配对的 [N,4] 边界框计算 GIoU 损失。坐标顺序为 x1、y1、x2、y2，面积必须为正。|Compute GIoU loss for aligned [N,4] boxes in x1, y1, x2, y2 order. Boxes must have positive area.
+reduce_loss|按广播后的权重求和或求均值。权重全为零时加权均值为零。|Sum or average losses using broadcast weights. A fully masked weighted mean yields zero.
+triplet_loss|使用余弦相似度计算三元组间隔损失。锚点、正样本、负样本须同形。|Compute a cosine triplet margin loss for equally shaped anchor, positive and negative tensors.
+[data] 数据处理|Data|数据划分、采样与批次整理|Splits, samplers and batch collation|database
+BalancedSampler|按类别频次的倒数有放回采样，使用 seed 固定抽样序列。|Sample with replacement using inverse class frequencies and a seeded generator.
+IndexedDataset|为可按索引访问的数据集附加唯一 ID，每项返回 ID 和原始样本。|Attach unique IDs to a map-style dataset. Each item returns its ID and original sample.
+balanced_sampler|根据类别标签构造均衡采样器，抽取总数等于标签数量。|Build a class-balanced sampler drawing as many items as there are labels.
+batch_to|将嵌套批次中的张量移动到目标设备，保留其余字段。|Move tensors in nested batches to the target device while preserving other fields.
+duplicates|找出重复 ID，返回每个重复值对应的全部索引。|Map each repeated ID to all its positions.
+hard_negatives|在布尔掩码选中的负样本中返回分数最高的 k 个索引，分数相同保留原顺序。|Select the k highest-scoring negatives under a boolean mask. Ties keep their original order.
+inspect_dataset|验证 ID 唯一性，返回记录数、字段名和由内容生成的 SHA-256 指纹。|Validate unique IDs and return row count, column names and a SHA-256 content fingerprint.
+load_manifest|读取数据清单并核验版本和内容指纹，返回原始记录。|Read manifest rows after validating the schema and content fingerprint.
+make_loader|使用固定随机种子创建数据加载器，可通过 indices 选择子集。|Create a seeded data loader and optionally select a subset by index.
+pad_collate|将变长张量补零，返回批次在首维的张量及原始长度。|Zero-pad variable-length tensors and return a batch-first tensor and original lengths.
+save_manifest|将样本记录、版本与数据指纹原子写入 JSON 文件。|Atomically write dataset rows, schema version and fingerprint to JSON.
+split_indices|生成互不重叠的 K 折索引，支持分层与分组。两者同时使用时需要 evaluation 扩展。|Generate disjoint K-fold indices with optional stratification and grouping. Combining both needs the evaluation extra.
+stratified_split|按类别拆分训练和留出索引。每个类别至少需要两个样本。|Split training and holdout indices by class. Each class needs at least two samples.
+tensor_stats|返回非空有限张量的均值、总体标准差和极值。|Return the mean, population standard deviation and extrema of a nonempty finite tensor.
+weighted_sampler|根据非负权重进行有放回采样，至少一个权重必须为正。|Sample with replacement from nonnegative weights. At least one weight must be positive.
+[inference] 推理工具|Inference|批量预测、TTA 与模型集成|Batch prediction, TTA and ensembles|layers
+ModelEnsemble|将同一批次交给多个预测函数，并按权重融合结果。各函数的样本和类别顺序须一致。|Run multiple predictors on one batch and blend their outputs. Sample and class order must match.
+blend|对齐形状、类型和设备后按归一化权重求平均。指定 logits、probabilities 或 values，不做隐式转换。|Average matching tensors with normalized weights. Specify logits, probabilities or values without implicit conversion.
+ensemble|按样本 ID 对齐多份预测记录，再进行加权融合。类别顺序和分数空间须一致。|Align prediction records by sample ID before weighted blending. Class order and score space must match.
+load_predictions|读取已保存的预测记录，重新校验样本 ID、类别与分数空间。|Load saved prediction records and revalidate IDs, classes and score space.
+predict_batch|在推理模式下执行单个批次，支持可选的混合精度。输出首维须与输入一致。|Run one batch in inference mode with optional mixed precision. Output batch size must be preserved.
+predict_batches|逐批生成预测张量，适合流式处理。调用方负责将外部模型设为评估模式。|Yield predictions one batch at a time. The caller sets external models to evaluation mode.
+predictions|将唯一 ID、张量、分数空间、类别顺序和来源信息组合为一份预测记录。|Build a prediction record with unique IDs, a tensor, score space, class order and provenance.
+save_predictions|验证预测记录并以带版本的检查点格式保存。|Validate and save a prediction record in a versioned checkpoint.
+spatial_tta|对原图、水平翻转和旋转 90° 的视图做推理。空间输出先逆变换再平均，分类时设 classification=True。|Predict the original, horizontal flip and quarter turn. Undo spatial transforms before averaging, or use classification=True for class scores.
+tta|将每个视图变换与输出逆变换配对，连同原始预测一起求均值。|Pair each view transform with its output inverse and average aligned results with the original prediction.
+vote|沿第 0 维对非负 int64 类别编号多数投票。票数相同时选最小编号。|Vote across dimension zero using nonnegative int64 labels. Ties select the smallest ID.
+[evaluation] 评估分析|Evaluation|交叉验证、OOF 与概率校准|Cross-validation, OOF and calibration|chart
+OOFCollector|用预期的样本与折号映射初始化。通过 add 分批加入折外预测，finalize 检查完整性并恢复预期顺序。|Initialize with expected fold IDs. Add held-out predictions in batches and call finalize to verify coverage and restore order.
+assemble_oof|按预期样本顺序组合折外记录。重复、缺失或折号错误时拒绝合并。|Assemble out-of-fold records in expected order. Reject missing, duplicate or wrong-fold entries.
+calibrate|使用独立留出集拟合二分类保序回归，返回校准后的概率。拟合与查询 ID 不得重叠。|Fit binary isotonic regression on held-out data and return calibrated probabilities. Fit and query IDs must be disjoint.
+compare_experiments|按相同键配对实验结果，汇总后一次减去前一次的差值。|Pair experiment results by key and summarize the differences after minus before.
+compare_predictions|返回两份预测中结果一致和不一致的样本 ID 列表。|Return matching and differing sample IDs from two aligned prediction mappings.
+confidence_interval|使用 Student t 分布估计均值的双侧置信区间，至少需要两次观测。|Estimate a two-sided Student t interval for the mean from at least two observations.
+cross_validation|为每一折返回训练和验证索引，可传入分组、分层和种子参数。|Return training and validation indices per fold with optional groups, labels and seed.
+error_cases|按 ID 比较预测与目标，返回不一致的样本。可传入自定义比较函数。|Return IDs where predictions differ from targets, optionally using a custom comparison.
+find_threshold|按外部目标函数选择阈值，返回阈值和目标值。分数相同时选最小阈值。|Choose a threshold using a supplied objective. Return the threshold and score, preferring lower thresholds on ties.
+summarize|对有限观测值计算均值、中位数、总体标准差和极值。|Summarize finite observations by mean, median, population standard deviation and extrema.
+[profiling] 性能分析|Profiling|运行耗时、内存占用与计算量|Latency, memory and FLOP estimates|gauge
+benchmark|预热后重复计时，返回毫秒级耗时统计和每秒样本数。测试 CUDA 时请指定设备以同步计时。|Warm up, then measure latency in milliseconds and samples per second. Specify the CUDA device to synchronize timings.
+get_model_flops|估算一次前向计算中受支持算子的浮点运算次数。请先将模块及子模块切换到评估模式。|Estimate FLOPs for supported operators in one forward pass. Set all modules to evaluation mode first.
+memory_stats|按字节读取 CPU 进程常驻内存或 CUDA 内存统计。CPU 统计需要 profiling 扩展。|Read process RSS or CUDA memory counters in bytes. CPU stats require the profiling extra.
+model_summary|汇总参数总数、可训练参数数量和各参数的形状。|Report total and trainable parameter counts and the shape of each named parameter.
+profile|分析一次调用，按算子与输入形状汇总耗时、内存和计算量。检查 uncounted 了解未计入的算子。|Profile one call by operator and input shape. Inspect timing, memory and FLOPs alongside the uncounted operators.
+[visualization] 可视化|Visualization|图像网格、热力图与训练曲线|Image grids, heatmaps and training curves|image
+ErrorGallery|用图像和标题映射创建样本集，再通过 render 按给定 ID 的顺序绘图。|Supply image and caption mappings, then call render to display a subset in the given ID order.
+confusion_matrix|将已有的混淆矩阵及对应类别标签绘制为图表。|Plot a precomputed confusion matrix with matching class labels.
+grad_cam|输入形状一致的 NCHW 激活和梯度，返回形状为 [N,H,W] 的非负响应图。|Compute nonnegative [N,H,W] activation maps from aligned NCHW activations and gradients.
+graph|根据有向边列表构造 Graphviz 图。渲染文件还需安装系统 Graphviz 程序。|Build a Graphviz graph from directed edges. Rendering to a file also requires the Graphviz executable.
+image_grid|按指定列数排列 HW 或 HWC 图像，返回 Matplotlib 图形。|Arrange HW or HWC images into a grid with the requested column count and return a Matplotlib figure.
+overlay|在 HW 或 HWC 图像上叠加对齐的掩码或边界框。边界框使用 xyxy 像素坐标。|Overlay aligned masks or boxes on an HW or HWC image. Supply boxes in xyxy pixel coordinates.
+training_curves|为每个具名数值序列绘制曲线，返回 Matplotlib 图形。|Plot a curve for each named sequence of values and return a Matplotlib figure.
+[io] 文件读写|File I/O|权重、检查点与配置文件|Weights, checkpoints and configuration|folder
+atomic_path|在目标目录中生成临时路径，仅在正常退出上下文时替换目标文件。|Yield a temporary sibling path and replace the destination only on normal context exit.
+download|在文件锁保护下缓存下载内容，使用预期的 SHA-256 摘要校验文件。|Cache a download under a file lock and verify it against the expected SHA-256 digest.
+file_lock|为目标路径创建带超时的 .lock 文件锁，需要 cache 扩展。|Create a .lock file lock with a timeout for a target path. Requires the cache extra.
+load_checkpoint|将可信的 GrayAI 检查点加载到指定设备，返回包含 step 和 state 的完整记录。|Load a trusted GrayAI checkpoint onto the specified device and return the full record including step and state.
+load_config|按扩展名读取 JSON 或 YAML 配置，顶层必须为字典。|Read a JSON or YAML configuration by file extension. The root must be a mapping.
+load_weights|将具名张量加载到目标设备，可校验权重名称和形状。|Load named tensors onto a target device and optionally check their names and shapes.
+read_image|使用 Pillow 读取图像并返回独立副本，需要 vision 扩展。|Read an image with Pillow and return an independent copy. Requires the vision extra.
+read_json|以 UTF-8 读取并解析 JSON 文件。|Read and decode a UTF-8 JSON file.
+save_checkpoint|原子保存包含版本、非负步数和状态字典的 GrayAI 检查点。|Atomically save a versioned GrayAI checkpoint with a nonnegative step and state mapping.
+save_config|按文件扩展名将配置写为 JSON 或 YAML。YAML 格式需要 yaml 扩展。|Save configuration as JSON or YAML by extension. YAML support requires the yaml extra.
+save_weights|将具名张量字典单独保存为权重文件。|Save a mapping of named tensors as a standalone weights file.
+sha256|计算文件的 SHA-256 摘要并返回十六进制字符串。|Compute a file’s SHA-256 digest and return it as hexadecimal text.
+write_image|调用图像对象的 save 方法，以原子替换方式写入文件。|Use the image’s save method to write the destination atomically.
+write_json|以 UTF-8 原子写入 JSON，拒绝 NaN 和无穷值。|Write UTF-8 JSON atomically, rejecting NaN and infinity.
+[registry] 组件注册|Registry|按名称注册、发现与构建组件|Register, discover and build components|box
+Registry|用 register 装饰器注册构造函数，通过 build 按名称创建实例。discover 仅加载明确允许的入口点。|Register constructors with the register decorator and build instances by name. Limit discovery to explicitly allowed entry points.
+[utils] 通用工具|Utilities|随机种子、设备与张量转换|Seeds, devices and tensor conversion|wrench
+Stopwatch|从创建时开始计时，调用 elapsed() 获取经过的秒数。可注入自定义时钟。|Start timing on construction and call elapsed() for seconds since creation. Accepts a custom clock.
+capture_rng_state|保存 Python、PyTorch CPU 以及已初始化的 CUDA 随机数生成器状态。|Capture Python, PyTorch CPU and initialized CUDA random generator states.
+format_bytes|将非负字节数转换为保留两位小数的 MiB 字符串。|Format a nonnegative byte count in MiB to two decimal places.
+get_logger|获取名称以 grayai. 开头的标准库日志记录器。|Get a standard library logger under the grayai. namespace.
+map_tensors|递归地将给定函数应用于嵌套结构中的张量。|Apply a supplied function recursively to tensors in nested containers.
+optional|按需加载可选模块。缺少依赖时提示对应扩展，保留模块内部的导入错误。|Import an optional module on demand. Identify missing extras while preserving internal import failures.
+require_tensor|验证输入是张量，可指定维数，检查通过后返回原张量。|Validate a tensor and optionally its number of dimensions, then return it unchanged.
+resolve_device|将自动选择、设备编号或设备名称解析为 torch.device。|Resolve automatic selection, a device index or a name into a torch.device.
+restore_rng_state|恢复之前捕获的随机状态。含 CUDA 状态时设备数量必须一致。|Restore captured generator states. CUDA states require the original device count.
+seed_everything|设置 Python 和 PyTorch 随机种子，可选 NumPy，并返回独立的 PyTorch 生成器。|Seed Python and PyTorch, optionally NumPy, and return a separate seeded PyTorch generator.
+seed_worker|用当前 PyTorch 初始种子设置数据加载进程的 Python 随机种子。|Seed Python randomness in a data worker from the initial PyTorch seed.
+system_info|返回当前运行环境与软件版本信息。|Return information about the runtime environment and software versions.
+temporary_seed|在上下文中临时固定种子，即使发生异常也会恢复 Python 和 PyTorch 的随机状态。|Temporarily seed Python and PyTorch and restore their generator states even on failure.
+tensor_to_numpy|将张量从计算图分离并移动到 CPU，返回独立的 NumPy 数组副本。|Detach the tensor, move it to CPU and return an independent NumPy array copy.
+version_at_least|按 PEP 440 规则检查已安装的发行包是否满足最低版本要求。|Check an installed distribution against a minimum version using PEP 440.

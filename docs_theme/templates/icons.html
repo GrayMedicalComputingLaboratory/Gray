@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+{% set paths = {
+'activity':'M2 12h5l3-9 4 18 3-9h5',
+'sliders':'M4 3v5m0 4v9M12 3v10m0 4v4M20 3v3m0 4v11M2 8h4v4H2zM10 13h4v4h-4zM18 6h4v4h-4z',
+'curve':'M3 3v18h18M6 6c3 0 2 10 7 10s3-7 8-7',
+'database':'M4 6a8 3.5 0 1 0 16 0 8 3.5 0 1 0-16 0v12a8 3.5 0 0 0 16 0V6M4 12a8 3.5 0 0 0 16 0',
+'layers':'m12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5',
+'chart':'M4 20V10m8 10V4m8 16v-7',
+'gauge':'M4 19a10 10 0 1 1 16 0zM12 14l5-6M5 13h1m1-5 1 1m4-4v1m6 7h1',
+'image':'M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2M3 18l6-6 4 4 3-3 5 5M14 8a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0',
+'folder':'M2 6q0-2 2-2h6l3 3h7q2 0 2 2v9q0 2-2 2H4q-2 0-2-2zM2 10h20',
+'box':'M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5',
+'wrench':'M14 3a6 6 0 0 0-4 8l-7 7a2.1 2.1 0 0 0 3 3l7-7a6 6 0 0 0 8-7l-4 4-4-4 4-4z',
+'grid':'M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z',
+'rocket':'M8 14l-2-2C9 5 14 2 22 2c0 8-3 13-10 16l-2-2zM7 10H2l4-4h4m4 11v5l4-4v-4M7 17l-4 4m12-13a1 1 0 1 0 2 0 1 1 0 1 0-2 0',
+'code':'m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16',
+'book':'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+'arrow':'M3 12h17m-7-7 7 7-7 7',
+'diagonal':'M5 19 19 5M6 5h13v13',
+'menu':'M3 6h18M3 12h18M3 18h18',
+'copy':'M9 9h12v12H9zM15 5V3H3v12h2',
+'search':'M3 10a7 7 0 1 0 14 0 7 7 0 1 0-14 0m12 5 6 6',
+'moon':'M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11z',
+'sun':'M7 12a5 5 0 1 0 10 0 5 5 0 1 0-10 0M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4'
+} %}
+{% for id, path in paths.items() %}
+<symbol id="i-{{ id }}" viewBox="0 0 24 24"><path d="{{ path }}"/></symbol>
+{% endfor %}
+</svg>

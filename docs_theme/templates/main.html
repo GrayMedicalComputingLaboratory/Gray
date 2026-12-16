@@ -1,0 +1,133 @@
+{% macro t(zh,en) -%}
+<span lang="zh-CN">{{ zh|e }}</span><span lang="en">{{ en|e }}</span>
+{%- endmacro %}
+{% macro icon(name) -%}
+<svg class="icon" aria-hidden="true"><use href="#i-{{ name }}"/></svg>
+{%- endmacro %}
+{% set source = page.file.src_uri %}
+{% set home = source == 'index.md' %}
+{% set module = modules.get(domain) %}
+{% set title = module.title if module else guides.get(source, ['API 文档','API Documentation'] if home else ['架构提案','Architecture proposal']) %}
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title[0] }} · GrayAI</title>
+  <link rel="icon" href="{{ root }}assets/gray-mark.png">
+  <script>
+    const html = document.documentElement;
+    function saved(key) {
+      try { return localStorage.getItem('grayai-' + key) } catch { return null }
+    }
+    const query = new URLSearchParams(location.search);
+    html.lang = (query.get('lang') || saved('lang')) === 'en' ? 'en' : 'zh-CN';
+    html.dataset.theme = (query.get('theme') || saved('theme')) === 'dark' ? 'dark' : 'light';
+  </script>
+  <link rel="stylesheet" href="{{ root }}assets/reference.css">
+  <script defer src="{{ root }}assets/reference-index.js"></script>
+  <script defer src="{{ root }}assets/reference.js"></script>
+</head>
+<body data-root="{{ root }}" data-zh="{{ title[0] }}" data-en="{{ title[1] }}">
+{% include 'icons.html' %}
+<a class="skip" href="#main">{{ t('跳到正文','Skip to content') }}</a>
+<header><div class="topbar">
+  <button id="menu" aria-expanded="false" aria-controls="sidebar">{{ icon('menu') }}<span class="sr">{{ t('目录','Navigation') }}</span></button>
+  <a class="brand" href="{{ root }}index.html"><img src="{{ root }}assets/gray-mark.png" alt="">GrayAI<span>Docs</span></a>
+  <button id="search">{{ icon('search') }}{{ t('搜索文档、模块或接口…','Search docs, modules or APIs…') }}<kbd>Ctrl K</kbd></button>
+  <div class="tools">
+    <div class="languages"><button data-lang="zh-CN" lang="zh">中文</button><button data-lang="en" lang="en">English</button></div>
+    <button id="theme">{{ icon('moon') }}{{ icon('sun') }}<span class="sr">{{ t('切换明暗模式','Toggle color theme') }}</span></button>
+    <a class="github" href="https://github.com/GrayMedicalComputingLaboratory/Gray" aria-label="GitHub">{% include ".icons/fontawesome/brands/github.svg" %}</a>
+  </div>
+</div></header>
+<div class="layout">
+  <div id="shade"></div>
+  <nav id="sidebar">
+    <div class="label">{{ t('指南','Guides') }}</div>
+    <a href="{{ root }}index.html" {% if home %}aria-current="page"{% endif %}>{{ icon('grid') }}{{ t('文档概览','Overview') }}</a>
+    {% for path, pair in guides.items() %}
+    <a href="{{ root }}{{ path[:-3] }}/index.html" {% if path==source %}aria-current="page"{% endif %}>{{ icon('rocket' if loop.first else 'code') }}{{ t(*pair) }}</a>
+    {% endfor %}
+    <div class="label">{{ t('API 参考','API reference') }}</div>
+    {% for key, m in modules.items() %}
+    <a href="{{ root }}api/{{ key }}/index.html" {% if domain==key %}aria-current="page"{% endif %}>{{ icon(m.icon) }}{{ t(*m.title) }}<small>{{ m.entries|length }}</small></a>
+    {% endfor %}
+    <div class="label">{{ t('项目','Project') }}</div>
+    <a href="{{ root }}architecture/grayai-specification/index.html" {% if source.startswith('architecture') %}aria-current="page"{% endif %}>{{ icon('book') }}{{ t('架构提案 · 英文','Architecture proposal') }}</a>
+  </nav>
+  <main id="main">
+    {% if home %}
+    <section class="hero">
+      {% include 'stack.html' %}
+      <div class="intro">
+        <div class="version"><i></i>GrayAI v{{ version }}</div>
+        <h1>GrayAI <em>API</em> {{ t('文档','Docs') }}</h1>
+        <p>{{ t('为 PyTorch 项目打造的独立组件，按需引入，自由组合。','Independent PyTorch components you can use on their own or combine.') }}</p>
+        <div class="actions">
+          <a class="primary" href="getting_started/install/index.html">{{ t('快速开始','Get started') }}{{ icon('arrow') }}</a>
+          <a href="user_guide/components/index.html">{{ icon('code') }}{{ t('组件示例','View recipes') }}</a>
+        </div>
+      </div>
+    </section>
+    <div class="section-head">
+      <h2>{{ t('模块索引','Module index') }}</h2>
+      <span>{{ modules|length }} {{ t('个模块','modules') }} &nbsp;·&nbsp; {{ api_count }} {{ t('个接口','API entries') }}</span>
+    </div>
+    <div class="cards">
+      {% for key, m in modules.items() %}
+      <a class="card {{ key }}" href="api/{{ key }}/index.html">
+        <div class="row"><i>{{ icon(m.icon) }}</i><h3>{{ t(*m.title) }}</h3>{{ icon('diagonal') }}</div>
+        <p>{{ t(*m.summary) }}</p>
+        <div class="meta"><code>grayai.{{ key }}</code><small>{{ m.entries|length }} API</small></div>
+      </a>
+      {% endfor %}
+    </div>
+    <p class="note">{{ t('模型、任务评分和训练流程由你的应用管理。','Your application manages the model, task scores and training flow.') }}</p>
+    {% elif module %}
+    <div class="crumb"><a href="{{ root }}index.html">{{ t('API 参考','API reference') }}</a> / <code>grayai.{{ domain }}</code></div>
+    <div class="reference">
+      <div class="entries">
+        <div class="row {{ domain }}"><i>{{ icon(module.icon) }}</i><h1>{{ t(*module.title) }}</h1></div>
+        <p class="lead">{{ t(*module.summary) }}</p>
+        <details class="jump"><summary>{{ t('本页目录','On this page') }} · {{ module.entries|length }}</summary>
+          {% for item in module.entries.values() %}<a href="#{{ item.id }}">{{ item.name }}</a>{% endfor %}
+        </details>
+        {% for item in module.entries.values() %}
+        <section class="entry" id="{{ item.id }}">
+          <h2><a href="#{{ item.id }}">{{ item.name }}</a><small class="{{ item.kind }}">{{ t('类','Class') if item.kind=='class' else t('函数','Function') }}</small></h2>
+          <p>{{ t(*item.text) }}</p>
+          <pre><code class="import">{{ ('from grayai.' ~ domain ~ ' import ' ~ item.name)|python_code|safe }}</code><code class="signature">{{ item.sig|python_code|safe }}</code></pre>
+          {% if item.methods %}
+          <details class="methods"><summary>{{ t('查看方法','Methods') }} · {{ item.methods|length }}</summary>
+            {% for method in item.methods %}<code>{{ method|python_code|safe }}</code>{% endfor %}
+          </details>
+          {% endif %}
+        </section>
+        {% endfor %}
+      </div>
+      <aside><div class="label">{{ t('本页目录','On this page') }}</div>
+        {% for item in module.entries.values() %}<a href="#{{ item.id }}">{{ item.name }}</a>{% endfor %}
+      </aside>
+    </div>
+    {% else %}
+    <article>
+      {% if translated %}
+        <div lang="zh-CN">{{ translated|safe }}</div><div lang="en">{{ page.content|safe }}</div>
+      {% else %}
+        <p class="note">{{ t('此页为英文架构提案。当前接口请查阅 API 参考。','This historical proposal is in English. See the API reference for current interfaces.') }}</p>
+        {{ page.content|safe }}
+      {% endif %}
+    </article>
+    {% endif %}
+    <footer><a href="{{ root }}index.html">GrayAI Docs</a> <span>v{{ version }}</span></footer>
+  </main>
+</div>
+<dialog id="finder" aria-labelledby="finder-title">
+  <label>{{ icon('search') }}<span id="finder-title" class="sr">{{ t('搜索文档','Search documentation') }}</span><input id="query" type="search" autocomplete="off" spellcheck="false"><button id="close" aria-label="Close">Esc</button></label>
+  <div id="results"></div>
+</dialog>
+<template id="copy"><button class="copy">{{ icon('copy') }}<span class="sr">{{ t('复制代码','Copy code') }}</span></button></template>
+<div id="toast" role="status"></div>
+</body>
+</html>

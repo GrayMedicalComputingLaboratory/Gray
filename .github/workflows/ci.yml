@@ -1,0 +1,45 @@
+name: GrayAI checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, python: '3.10'}
+          - {os: ubuntu-latest, python: '3.13'}
+          - {os: windows-latest, python: '3.12'}
+          - {os: macos-latest, python: '3.12'}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: uv sync --locked --all-groups --all-extras
+      - run: uv run --no-sync ruff check src tests examples/classification examples/detection examples/segmentation
+      - run: uv run --no-sync ruff format --check src tests
+      - run: uv run --no-sync pyright
+      - run: uv run --no-sync coverage run -m pytest
+      - run: uv run --no-sync coverage report --fail-under=90
+      - run: uv run --no-sync mkdocs build --strict
+      - run: uv build --no-sources --out-dir dist
+      - shell: bash
+        run: |
+          uv run --no-sync twine check --strict dist/*
+          uv run --no-sync python tests/packaging/check_artifacts.py dist
+          uv venv .clean
+          uv pip install --python .clean dist/*.whl
+          uv pip check --python .clean
+          for task in classification segmentation detection; do
+            uv run --no-project --python .clean python -I examples/$task/example.py
+          done

@@ -1,0 +1,37 @@
+<svg class="stack" viewBox="0 0 540 290" aria-hidden="true">
+  <defs>
+    <linearGradient id="glass" x2="1" y2=".6">
+      <stop stop-color="#ffffff"/><stop offset=".46" stop-color="#cccccc"/><stop offset="1" stop-color="#a4a4a4"/>
+    </linearGradient>
+    <linearGradient id="side">
+      <stop stop-color="#595959"/><stop offset=".37" stop-color="#222222"/><stop offset=".5" stop-color="#929292"/><stop offset=".55" stop-color="#2e2e2e"/><stop offset="1" stop-color="#686868"/>
+    </linearGradient>
+    <linearGradient id="face" x1=".2" y1="0" x2=".8" y2=".9">
+      <stop stop-color="#878787"/><stop offset=".48" stop-color="#474747"/><stop offset="1" stop-color="#181818"/>
+    </linearGradient>
+    <pattern id="grid" width="92" height="50" patternUnits="userSpaceOnUse">
+      <path d="M0 0 92 50M0 50 92 0" fill="none" stroke="#888888" stroke-width=".7"/>
+    </pattern>
+    <filter id="blur" x="-.5" y="-.5" width="2" height="2"><feGaussianBlur stdDeviation="10"/></filter>
+    <path id="tile" d="M-108 -8 -16 -58 Q0 -66 16 -58L108 -8Q123 0 108 8L16 58Q0 66 -16 58L-108 8Q-123 0 -108 -8Z"/>
+    <path id="edge" d="M-115.5 0v12q0 4 7.5 8l92 50q16 8 32 0l92-50q7.5-4 7.5-8V0Z"/>
+    <g id="dot"><circle r="8" fill="#bdbdbd" opacity=".3"/><circle r="4" fill="#545454" stroke="white" stroke-width="1.5"/></g>
+  </defs>
+  <path fill="url(#grid)" d="M0-40h600v380H0z" opacity=".32"/>
+  <g stroke="#696969" stroke-width="1.3" fill="none" opacity=".8">
+    <path d="M46 175 184 100l92 50 184-100h75M92 250l92-50 46 25 184-100 138 75M138 25l322 175h84" stroke-dasharray="4 4"/>
+    <path d="M92 100l91 50m185 50 92 50 102-56M322 25l46 25 92-50"/>
+  </g>
+  {% for x,y in [(92,100),(138,225),(138,25),(368,50),(460,50),(460,200),(460,250),(92,150)] %}<use href="#dot" x="{{ x }}" y="{{ y }}"/>{% endfor %}
+  {% for y in [196,148,100] %}
+  <g transform="translate(282 {{ y }})">
+    <use href="#tile" y="22" fill="#181818" opacity=".35" filter="url(#blur)"/>
+    <use href="#edge" fill="url(#side)" opacity="{{ 1 if loop.last else 0.6 }}" stroke="#fafafa"/>
+    <use href="#tile" fill="{{ 'url(#face)' if loop.last else 'url(#glass)' }}" stroke="white" stroke-width="1.5"/>
+    <use href="#tile" transform="scale(.91)" fill="none" stroke="#fff" opacity=".45"/>
+  </g>
+  {% endfor %}
+  <g transform="translate(282 100) scale(1 .69) rotate(-35)" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M16-15C70-27 56-56 7-44S-47 25 17 2Q-8 39-41 47C-66 46-34 25-6 22L37 19"/>
+  </g>
+</svg>

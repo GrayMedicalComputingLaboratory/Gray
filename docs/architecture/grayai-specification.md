@@ -12,10 +12,10 @@ GrayAI supplies reusable engineering components for PyTorch projects. A user can
 
 | Decision | Recommendation | Practical consequence |
 | --- | --- | --- |
-| Package identity | One distribution with twelve public domains under `src/grayai` | Install only the dependencies needed for selected capabilities. Keep the existing Gray distribution distinct. |
+| Package identity | One distribution with eleven public domains under `src/grayai` | Install only the dependencies needed for selected capabilities. Keep the existing Gray distribution distinct. |
 | Ownership | Pass values, tensor mappings and small callables across boundaries | No hidden model lifecycle, task dispatch, event bus or training state. |
 | Interoperability | Standard PyTorch objects, explicit schemas and small consumer-defined protocols | Users can replace one dependency without adopting the rest of GrayAI. |
-| Dependencies | Standard library and PyTorch as the base, optional providers loaded at first use | No forced CUDA build, vision stack, tracker or distributed framework. |
+| Dependencies | Standard library and PyTorch as the base, optional providers loaded at first use | No forced CUDA build, vision stack or tracker. |
 | Compatibility | Version Python APIs and persisted data separately | A file remains interpretable when its producing component moves. |
 | Delivery | Approve the specification before Phase 1 | This document proposes contracts. No listed API is advertised as shipped. |
 
@@ -54,13 +54,12 @@ Each row names the single owner of a capability. File groupings in section 5 are
 | --- | --- | --- |
 | `callbacks` | Individual observations and explicit state produce decisions, reports or writes. See section 4 for all 17 components. | No required hooks, common context or runtime. |
 | `optim` | Optimizer and scheduler factories accept parameters and explicit constructors or supported names. Compute warmup, parameter groups, layer-wise learning rate decay from supplied layer IDs, clipping, gradient checks and norms, accumulation boundaries and scaling, optimizer state transfer, EMA and SWA tensor state. | No architecture traversal rules, automatic parameter freezing, backward calls or implicit optimizer steps. Reject conflicting group membership. |
-| `losses` | Differentiable classification, segmentation, detection, contrastive and metric learning objectives. Pair functional losses with modules where state or configuration warrants it. Share masking, weighting, reductions, combinations and multi-task weighting. | Inputs are aligned predictions, targets and optional supplied assignments or pairs. No detector, decoding pipeline, metric API or implicit cross-rank communication. |
+| `losses` | Differentiable classification, segmentation, detection, contrastive and metric learning objectives. Pair functional losses with modules where state or configuration warrants it. Share masking, weighting, reductions, combinations and multi-task weighting. | Inputs are aligned predictions, targets and optional supplied assignments or pairs. No detector, decoding pipeline, or metric API. |
 | `data` | Dataset views and inspection, validation, descriptive statistics, exact duplicate detection, manifest serialization, deterministic random/stratified/group splits, samplers, balanced and weighted sampling, hard negative indices from supplied scores, collation, padding, loading and batch utilities. | Single-process sample semantics. Return indices and metadata. No augmentation, model-driven mining, scoring or worker orchestration service. |
 | `inference` | Execute a supplied prediction callable on batches, align TTA results, combine ensemble outputs by ID, blend logits or average probabilities, stream predictions and serialize prediction records via `io`. Offer opt-in inference mode, bounded batching and autocast. | No model discovery or mutation. Supply weights through `io`. No silent score-space conversion. The caller chooses evaluation mode and any compilation. |
 | `evaluation` | Compose splits into cross-validation plans, validate fold coverage and assemble out-of-fold (OOF) records. Search thresholds using an external objective, fit calibration parameters on held-out data, analyze errors and predictions, align experiments, compare provided results and aggregate statistical summaries. | No fitting user models, validation pass, score framework or plotting. Explicit sample IDs, objective direction, tie policy, aggregation weights and uncertainty method. |
 | `profiling` | Observe caller-owned modules and callables. Report parameter counts, model summaries, supported FLOPs and MACs, CPU/GPU memory, latency, throughput, benchmarks, memory traces, runtime and operator profiles. | Report device, input shapes, precision, warmup, repetitions, timing boundaries, counting convention and unsupported operators. Partial estimates carry coverage warnings. |
 | `visualization` | Render predictions, supplied confusion matrices, feature and attention maps, Grad-CAM, error galleries, segmentation and detection overlays, training curves, tensors and supplied model graphs. Return figure or graph objects. | Consume supplied labels, errors, traces and histories. Prefer supplied activations and gradients for Grad-CAM. No score calculation, persistent hooks, graph rewriting, implicit display or file writes. |
-| `distributed` | Explicit process-group helpers, rank queries, synchronization, tensor and object gathering, distributed samplers, DDP checks and synchronization contexts, rank-aware seeds, distributed checkpoint coordination and an optional Accelerate adapter. | Caller controls launch, wrapping, process ownership and training. No implicit rendezvous, global barrier or required framework. |
 | `io` | Checkpoints and tensor-state serialization, atomic local writes, paths, cache, checksums, image codecs, JSON/YAML config serialization, locks, file management and downloads. | Own bytes, integrity and format versions. Domain modules own meanings. No configuration composition, executable object loading or model construction. |
 | `registry` | Explicit local registries, registration decorators, factories, opt-in component discovery and dynamic construction from registered names and validated arguments. | No global plugin scan, arbitrary import from config, task dispatch or built-in model registry. Direct constructors remain available. |
 | `utils` | Random generators and reproducibility, seed and state capture, devices, nested tensor operations, environment/system/version information, standard logging, monotonic timing, generic type checks, memory units and contextual exception handling. | Only small cross-domain primitives. Measurements, file policy, batch semantics, trackers and domain errors stay with their owners. |
@@ -69,13 +68,13 @@ Each row names the single owner of a capability. File groupings in section 5 are
 
 | Question | Rule |
 | --- | --- |
-| Who controls steps and saving? | The application advances execution. Callbacks decide when. `optim` maintains numeric state. `distributed` coordinates writers. `io` commits the bytes. |
-| Who splits data and evaluates it? | `data` creates index sets. `evaluation` checks fold and prediction alignment. `distributed` partitions a chosen set by rank. |
+| Who controls steps and saving? | The application advances execution. Callbacks decide when. `optim` maintains numeric state. `io` commits the bytes. |
+| Who splits data and evaluates it? | `data` creates index sets. `evaluation` checks fold and prediction alignment. |
 | Where does mining belong? | `data` selects examples from detached scores. `losses` computes a differentiable objective on selected tensors. |
 | Who owns prediction formats? | `inference` defines prediction rows. `evaluation` accepts structural records and adds fold provenance. Both delegate persistence to `io`. |
 | Who measures and reports? | `utils` reads a clock. `profiling` measures a workload. `callbacks` schedules observations and emits records. `visualization` renders supplied series. |
 | How do factories differ? | `registry` resolves explicitly registered callables. `optim` validates optimizer and scheduler arguments and binds supplied parameters. No domain must register itself. |
-| Where does tensor movement belong? | `utils` maps tensor leaves while preserving container structure. `data` defines collated batch semantics. `distributed` owns collectives. |
+| Where does tensor movement belong? | `utils` maps tensor leaves while preserving container structure. `data` defines collated batch semantics. |
 
 ## 4. Independent callback contracts
 
@@ -132,14 +131,13 @@ GrayAI/
 │   ├── evaluation/                # folds, oof, thresholds, calibration, analysis, comparison
 │   ├── profiling/                 # counts, memory, benchmark, trace, summary
 │   ├── visualization/             # plots, overlays, attribution, graphs
-│   ├── distributed/               # ranks, collectives, sampling, ddp, checkpoint, seed
 │   ├── io/                        # files, atomic, cache, checkpoint, config, images, download
 │   ├── registry/                  # registry, factory, discovery
 │   └── utils/                     # random, device, tensor, environment, logging, time, types
 ├── tests/
 │   ├── callbacks/   optim/       losses/       data/
 │   ├── inference/   evaluation/  profiling/    visualization/
-│   ├── distributed/ io/          registry/     utils/
+│   ├── io/          registry/     utils/
 │   ├── architecture/              # import graph, exports, optional isolation
 │   ├── integration/               # narrow cross-domain and provider tests
 │   └── packaging/                 # wheel, sdist and installed imports
@@ -154,7 +152,7 @@ GrayAI/
     └── detection/
 ```
 
-Every shipped domain has a small `__init__.py` export list. Optional provider code lives in a private module within its owner, for example `callbacks/_wandb.py` or `distributed/_accelerate.py`. Do not add a shared provider package, catch-all core, or mirror the legacy project generator.
+Every shipped domain has a small `__init__.py` export list. Optional provider code lives in a private module within its owner, for example `callbacks/_wandb.py`. Do not add a shared provider package, catch-all core, or mirror the legacy project generator.
 
 ## 6. Dependency direction
 
@@ -172,14 +170,13 @@ Read each row as **consumer → allowed direct GrayAI imports**. These are upper
 | `data` | `utils`, `io` | Randomness and manifests |
 | `inference` | `utils`, `io` | Nested tensors and prediction storage |
 | `evaluation` | `utils`, `data`, `io` | Split composition and result storage |
-| `distributed` | `utils`, `data`, `io` | Seeds, partitioning and shard writes |
 | `callbacks` | `utils`, `optim`, `io`, `profiling` | Scheduling, saves and observations |
 
-Keep the package root free of domain imports. No module imports callbacks to emit an event. Inject a writer for distributed checkpointing, an external score function for threshold search and a rendering input for visualization. This keeps callbacks independent of process groups, and evaluation independent of inference and plotting.
+Keep the package root free of domain imports. No module imports callbacks to emit an event. Inject a writer for checkpointing, an external score function for threshold search and a rendering input for visualization. This keeps callbacks independent of storage details, and evaluation independent of inference and plotting.
 
 **Enforcement.** Parse static imports including relative, local and typing-only imports in architecture tests. Reject undeclared edges and cycles. Restrict dynamic provider resolution to reviewed locations. Run isolated subprocess imports with optional dependencies absent to catch side effects and runtime edges. Review changes to this table alongside their tests.
 
-**Delivery ordering.** Phase 2 defines callback inputs for optional profiling through a small consumer-owned protocol. Tests use an injected clock or recorder. Wire the concrete profiling provider in Phase 4. Distributed writers arrive in Phase 5. Defer providers until they work end to end.
+**Delivery ordering.** Phase 2 defines callback inputs for optional profiling through a small consumer-owned protocol. Tests use an injected clock or recorder. Wire the concrete profiling provider in Phase 4. Defer providers until they work end to end.
 
 ## 7. Public API and data contracts
 
@@ -190,7 +187,7 @@ Keep the package root free of domain imports. No module imports callbacks to emi
 - Prefer functions for stateless operations and small classes for state or lifecycle. No registry lookup required for direct construction. State-bearing components provide `state_dict()`, `load_state_dict(state)` and, when meaningful, `reset()`. Validate a complete incoming state before mutating live state.
 - Explicitly state tensor layout, dimensions, dtype, device, broadcasting, gradient behavior, mutation, copies and units. Preserve placement by default. Make detaching, device transfers and synchronization visible. In-place tensor operations follow PyTorch's trailing underscore convention.
 - Raise `TypeError` for invalid input kinds, `ValueError` for invalid values and `KeyError` for missing keys. Preserve filesystem and backend exceptions with context. Missing optional features report the exact installation extra. Never silently retry a failed operation with weaker semantics.
-- Honor caller ownership of generators, handlers, files, modules and process groups. Limit changes in precision, gradients, hooks, RNG or profiling to an explicit scope with restoration on exceptions. No network access, device initialization, plugin loading, logging setup or worker startup at import time.
+- Honor caller ownership of generators, handlers, files and modules. Limit changes in precision, gradients, hooks, RNG or profiling to an explicit scope with restoration on exceptions. No network access, device initialization, plugin loading, logging setup or worker startup at import time.
 
 ### Interchange and failure handling
 
@@ -198,12 +195,11 @@ Keep the package root free of domain imports. No module imports callbacks to emi
 | --- | --- |
 | Checkpoint | Store a format identifier, schema version, producer version, logical step and named component states. Use plain metadata and tensors. Make optimizer, scheduler, partial accumulation, sampler, scaler, callback and RNG state explicit. Require a safe boundary or full partial-window state to claim exact resume. |
 | Weights | Accept a name-to-tensor mapping, validate requested keys and shapes, and expose explicit device mapping. Load restricted tensor data without fallback to arbitrary object unpickling. Treat untrusted artifacts as untrusted even with restricted loading. See [PyTorch serialization guidance](https://docs.pytorch.org/docs/stable/notes/serialization.html). |
-| Writes | Write a sibling temporary file and replace the target after a successful close. Bound lock waits, clean up failed writes and retain the prior good file. Document filesystem limitations. A distributed manifest is committed only after all referenced shards succeed. |
+| Writes | Write a sibling temporary file and replace the target after a successful close. Bound lock waits, clean up failed writes and retain the prior good file. Document filesystem limitations. |
 | Dataset and split | Store stable sample IDs, optional group, fold, repeat, source fingerprint and split parameters. Validate disjointness and coverage against the intended population. Reject impossible constraints or require explicit relaxation. |
 | Prediction | Include sample ID, prediction space, payload shape, dtype and applicable class order or coordinate system. Persist schema version and provenance. Align by key before combining. Reject ambiguous duplicate IDs, incompatible spaces and missing outputs by default. |
 | OOF and comparison | Require one held-out prediction per expected key per repeat for full OOF. Explicitly label partial coverage. Distinguish scores averaged over folds from a caller's score on pooled predictions. Keep calibration and threshold selection data separate from final reporting. |
 | Averaging and accumulation | Match tensors by name, shape and dtype. Update detached floating statistics using an explicit precision policy. Define handling of integral buffers and shared parameters. Scale short accumulation windows by their real contribution and count successful updates separately from microbatches. |
-| Distributed | Define rank-local vs global returns, ordering, uneven lengths, padding removal and failure propagation. Prefer tensor collectives. Limit object gathering to trusted peers. See [PyTorch distributed guidance](https://docs.pytorch.org/docs/stable/distributed.html). |
 
 ### Compatibility policy
 
@@ -223,7 +219,6 @@ Start an independent GrayAI version line. Use PEP 440 versions with semantic maj
 | `cache` | filelock | Cross-platform lock coordination for shared caches |
 | `evaluation` | scikit-learn, SciPy | Advanced grouped stratification, calibration and statistical routines |
 | `profiling` | psutil | Process memory and system readings alongside native torch profiling |
-| `distributed` | accelerate | Optional Accelerate interoperability. Native collectives use a compatible torch build. |
 | `visualization` | Matplotlib, NumPy | Figures, arrays and overlays |
 | `graph` | graphviz | Render supplied graph data. Document the external Graphviz executable separately. |
 | `progress` | Rich | Optional interactive progress display |
@@ -244,7 +239,7 @@ Only expose an extra when its feature and installation test exist. For example, 
 | Prediction and observation | Output alignment, weighting rules, efficient batching, timing protocol, coverage and result records | PyTorch inference contexts, native [operator profiler](https://docs.pytorch.org/docs/stable/profiler.html) and device counters. Use psutil for process memory. |
 | Persistence | Versioned schemas, safe defaults, recovery, checksums and commit policy | Standard library JSON, paths, hashing and transport, PyTorch tensor serialization, safe YAML, Pillow and filelock |
 | Presentation | Scalar record and plot semantics, tensor preparation, Grad-CAM from supplied tensors | Standard logging and CSV, Matplotlib, Graphviz, Rich and official tracker clients |
-| Distribution and extensions | Rank policy, partition rules, writer selection, trusted registration and duplicate checks | PyTorch collectives, DDP and distributed checkpoint primitives, optional caller-owned Accelerator, standard entry point metadata |
+| Extensions | Trusted registration and duplicate checks | Standard entry point metadata |
 
 A provider needs a concrete GrayAI responsibility such as validation, interoperability, or recovery. A one-to-one forwarding function should instead be a documentation link. For example, the scheduler factory may validate step units and warmup handoff. A second spelling for each PyTorch scheduler adds no value.
 
@@ -257,9 +252,8 @@ These proposals refine existing domains and can be evaluated independently. They
 | Phase 2 | RNG snapshots, versioned component state and atomic failure recovery | Interrupted runs can resume at a documented boundary. A failed replacement leaves the previous checkpoint readable. |
 | Phase 2 | Strict parameter coverage and skipped-step accounting | Detect omitted or repeated parameters and keep averages aligned with successful optimizer updates. |
 | Phase 3 | Stable sample IDs, dataset fingerprints and split audit reports | Detect duplicate groups, changed input populations and stale saved folds before use. |
-| Phase 4 | Streaming prediction shards, explicit score space and class order | Merge large outputs without assuming matching row or channel order. |
+| Phase 4 | Streaming prediction batches, explicit score space and class order | Merge large outputs without assuming matching row or channel order. |
 | Phase 4 | Benchmark provenance and unsupported-operator coverage | Distinguish partial counts from total work and compare measurements under equivalent conditions. |
-| Phase 5 | Shard checksums, completion manifests and replayable sampler positions | Reject partial distributed saves and distinguish resumable from best-effort recovery. |
 
 **Example acceptance scenarios**
 
@@ -282,7 +276,6 @@ Use pytest with small deterministic CPU fixtures, independent temporary director
 | `evaluation` | OOF gaps and repeats, objective ties, disjoint calibration data, paired IDs and seeded statistical results |
 | `profiling` | Known tiny operator counts, shared tensors, unsupported operations, warmup exclusion, synchronization and cleanup. Avoid fixed latency thresholds on shared CI. |
 | `visualization` | Headless axes, labels, dimensions, overlay alignment, known Grad-CAM input and closed figures. Limit pixel snapshots to pinned environments. |
-| `distributed` | Local fallback plus two CPU processes with timeouts, uneven gathers, rank seeds, partition coverage, shard failure and teardown |
 | `io` | Concurrent writes, interrupted replace, lock timeout, malformed files, unknown versions, path handling, checksums and old fixtures |
 | `registry` | Duplicate names, isolated registries, explicit discovery, unknown targets, bad arguments and constructor exception chains |
 | `utils` | RNG restoration, device validation, nested containers, timer behavior, logging isolation and missing environment information |
@@ -291,7 +284,7 @@ Use pytest with small deterministic CPU fixtures, independent temporary director
 
 - **On pull requests** run Ruff checks and formatting, Pyright strict checks on shipped code, pytest and Coverage.py branch measurement, architecture assertions, documentation checks and builds. Propose a combined coverage floor of 90% once production components land. Require explicit failure-path tests regardless of percentage.
 - **Compatibility** covers the lowest supported pair and a recent supported pair on Linux CPU, with Windows and macOS import, path and component jobs. Test minimal install, each extra separately and the full union. Mark CUDA, multiprocess, network and slow checks separately. A skipped accelerator job provides no accelerator validation.
-- **Integration** uses real installed provider imports and local smoke tests alongside deterministic fakes. Run network-dependent checks only with explicit environment configuration. Verify distributed timeouts and cleanup. Record hardware for optional GPU benchmarks.
+- **Integration** uses real installed provider imports and local smoke tests alongside deterministic fakes. Run network-dependent checks only with explicit environment configuration. Record hardware for optional GPU benchmarks.
 - **Artifacts** build the sdist and wheel with uv and Hatchling. Build a wheel from the sdist as well. Inspect file lists, metadata, `py.typed`, dependencies and extras. Install into clean environments and import outside the checkout. Verify no legacy `gray`, scaffold, generated examples or accidental local artifacts ship.
 - **Maintenance** configure Dependabot for GitHub Actions and supported Python dependency manifests. Resolve lockfile updates with uv and rerun the matrix. Keep publishing permissions out of pull request jobs.
 
@@ -320,7 +313,7 @@ Execute documented snippets against installed artifacts. Label optional requirem
 | 2 · Core | Independent callbacks, optimization, I/O, registry and utilities | Standalone CPU examples, state resume and failure tests, direct constructors with no plugins |
 | 3 · Data and losses | Losses, datasets, samplers and split utilities | Gradient references, repeatable sampling, audited partitions and manifest round trips |
 | 4 · Inference and analysis | Prediction, evaluation, profiling and visualization | Aligned TTA, OOF checks, measured benchmarks, integrated profiling callbacks and headless gallery tests |
-| 5 · Distributed and integrations | Collectives, advanced checkpoints, optional providers and performance work | Multiprocess recovery tests, provider matrix and reproducible before/after benchmarks |
+| 5 · Integrations | Advanced checkpoints, optional providers and performance work | Recovery tests, provider matrix and reproducible before/after benchmarks |
 | 6 · Release | Full suite, compatibility review, site, verified distributions, TestPyPI and approved PyPI release | Recorded CI and install results for the released artifacts |
 
-**Decision requested.** Approve the twelve-domain design, the state-only boundary for weights, the single PyTorch-based distribution and the separation from legacy Gray. Approval starts Phase 1 only. The exact supported version matrix will follow installation tests. License choice and publishing authority remain separate release decisions.
+**Decision requested.** Approve the eleven-domain design, the state-only boundary for weights, the single PyTorch-based distribution and the separation from legacy Gray. Approval starts Phase 1 only. The exact supported version matrix will follow installation tests. License choice and publishing authority remain separate release decisions.

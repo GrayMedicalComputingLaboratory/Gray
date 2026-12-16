@@ -1,36 +1,71 @@
 [build-system]
-requires = ["setuptools>=68"]
-build-backend = "setuptools.build_meta"
+requires = ["hatchling"]
+build-backend = "hatchling.build"
 
 [project]
-name = "gray"
-version = "0.5.1"
-description = "Gray Medical Computing Laboratory computer-vision framework template"
+name = "grayai"
+version = "0.1.0"
+description = "Independent PyTorch engineering utilities"
 requires-python = ">=3.10"
-dependencies = ["hydra-core>=1.3", "numpy>=1.26", "pydicom>=3.0", "rich>=13.7", "scipy>=1.11"]
+dependencies = ["torch>=2.6", "packaging>=23"]
+readme = "README.grayai.md"
+
+[project.urls]
+Source = "https://github.com/GrayMedicalComputingLaboratory/Gray"
+Documentation = "https://graymedicalcomputinglaboratory.github.io/Gray/"
 
 [project.optional-dependencies]
-server = ["torch>=2.2", "pillow>=10.0"]
-nnunet = ["nnunetv2>=2.6"]
+vision = ["pillow"]
+numpy = ["numpy"]
+yaml = ["pyyaml"]
+cache = ["filelock"]
+evaluation = ["scikit-learn","scipy"]
+profiling = ["psutil"]
+visualization = ["matplotlib","numpy"]
+graph = ["graphviz"]
+progress = ["rich"]
+tensorboard = ["tensorboard"]
+wandb = ["wandb"]
+all = ["pillow","numpy","pyyaml","filelock","scikit-learn","scipy","psutil","matplotlib","graphviz","rich","tensorboard","wandb"]
 
-[project.scripts]
-gray = "gray.cli:main"
+[dependency-groups]
+test = ["pytest>=8", "coverage[toml]>=7"]
+lint = ["ruff", "pyright"]
+docs = ["mkdocs-material", "mkdocstrings[python]"]
+release = ["towncrier", "twine"]
 
-[tool.setuptools]
-package-dir = {"gray" = "source/gray"}
-package-data = {"gray" = ["templates/source_project/**"]}
-exclude-package-data = {"gray" = ["templates/**/__pycache__/*", "templates/**/*.pyc"]}
-packages = [
-  "gray",
-  "gray.callbacks",
-  "gray.core",
-  "gray.dicom",
-  "gray.experiment",
-  "gray.inference",
-  "gray.nnunet",
-  "gray.preprocess",
-  "gray.runtime",
-  "gray.sdk",
-  "gray.utils",
-]
+[tool.hatch.build.targets.wheel]
+packages = ["src/grayai"]
+
+[tool.hatch.build.targets.sdist]
+include = ["/src/grayai", "/README.grayai.md", "/CHANGELOG.md", "/tests"]
+exclude = ["/tests/test_project_init.py"]
+
+[tool.pytest.ini_options]
+cache_dir = ".grayai-build/pytest"
+addopts = "--import-mode=importlib --ignore=tests/test_project_init.py"
+testpaths = ["tests"]
+
+[tool.coverage.run]
+branch = true
+source = ["grayai"]
+
+[tool.pyright]
+include = ["src/grayai"]
+typeCheckingMode = "standard"
+pythonVersion = "3.10"
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+src = ["src"]
+extend-exclude = ["tests/test_project_init.py","source","examples/cv_tasks",".venv-grayai"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP", "B", "RUF022"]
+
+[tool.towncrier]
+directory = "changes"
+filename = "CHANGELOG.md"
+name = "GrayAI"
 
