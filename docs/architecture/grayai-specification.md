@@ -6,13 +6,13 @@
 
 **Principle** · Independent Components, Unified Ecosystem.
 
-GrayAI supplies reusable engineering components for PyTorch projects. A user can adopt early stopping, a sampler, or a profiler independently. The application owns the model, task definitions, scores, control flow, configuration and process lifecycle. No GrayAI base class, configuration file, registry, runner or global session is required.
+GrayAI supplies reusable engineering components for PyTorch projects. A user can adopt early stopping, a sampler, or a profiler independently. The application owns the model, task definitions, scores, control flow, configuration and process lifecycle. No GrayAI base class, configuration file, runner or global session is required.
 
 ## 1. Decisions for review
 
 | Decision | Recommendation | Practical consequence |
 | --- | --- | --- |
-| Package identity | One distribution with eleven public domains under `src/grayai` | Install only the dependencies needed for selected capabilities. |
+| Package identity | One distribution with ten public domains under `src/grayai` | Install only the dependencies needed for selected capabilities. |
 | Ownership | Pass values, tensor mappings and small callables across boundaries | No hidden model lifecycle, task dispatch, event bus or training state. |
 | Interoperability | Standard PyTorch objects, explicit schemas and small consumer-defined protocols | Users can replace one dependency without adopting the rest of GrayAI. |
 | Dependencies | Standard library and PyTorch as the base, optional providers loaded at first use | No forced CUDA build, vision stack or tracker. |
@@ -46,7 +46,6 @@ Each row names the single owner of a capability. File groupings in section 5 are
 | `profiling` | Observe caller-owned modules and callables. Report parameter counts, model summaries, supported FLOPs and MACs, CPU/GPU memory, latency, throughput, benchmarks, memory traces, runtime and operator profiles. | Report device, input shapes, precision, warmup, repetitions, timing boundaries, counting convention and unsupported operators. Partial estimates carry coverage warnings. |
 | `visualization` | Render predictions, supplied confusion matrices, feature and attention maps, Grad-CAM, error galleries, segmentation and detection overlays, training curves, tensors and supplied model graphs. Return figure or graph objects. | Consume supplied labels, errors, traces and histories. Prefer supplied activations and gradients for Grad-CAM. No score calculation, persistent hooks, graph rewriting, implicit display or file writes. |
 | `io` | Checkpoints and tensor-state serialization, atomic local writes, paths, cache, checksums, image codecs, JSON/YAML config serialization, locks, file management and downloads. | Own bytes, integrity and format versions. Domain modules own meanings. No configuration composition, executable object loading or model construction. |
-| `registry` | Explicit local registries, registration decorators, factories, opt-in component discovery and dynamic construction from registered names and validated arguments. | No global plugin scan, arbitrary import from config, task dispatch or built-in model registry. Direct constructors remain available. |
 | `utils` | Random generators and reproducibility, seed and state capture, devices, nested tensor operations, environment/system/version information, standard logging, monotonic timing, generic type checks, memory units and contextual exception handling. | Only small cross-domain primitives. Measurements, file policy, batch semantics, trackers and domain errors stay with their owners. |
 
 ### Overlap decisions
@@ -58,7 +57,6 @@ Each row names the single owner of a capability. File groupings in section 5 are
 | Where does mining belong? | `data` selects examples from detached scores. `losses` computes a differentiable objective on selected tensors. |
 | Who owns prediction formats? | `inference` defines prediction rows. `evaluation` accepts structural records and adds fold provenance. Both delegate persistence to `io`. |
 | Who measures and reports? | `utils` reads a clock. `profiling` measures a workload. `callbacks` schedules observations and emits records. `visualization` renders supplied series. |
-| How do factories differ? | `registry` resolves explicitly registered callables. `optim` validates optimizer and scheduler arguments and binds supplied parameters. No domain must register itself. |
 | Where does tensor movement belong? | `utils` maps tensor leaves while preserving container structure. `data` defines collated batch semantics. |
 
 ## 4. Independent callback contracts
@@ -117,12 +115,11 @@ GrayAI/
 │   ├── profiling/                 # counts, memory, benchmark, trace, summary
 │   ├── visualization/             # plots, overlays, attribution, graphs
 │   ├── io/                        # files, atomic, cache, checkpoint, config, images, download
-│   ├── registry/                  # registry, factory, discovery
 │   └── utils/                     # random, device, tensor, environment, logging, time, types
 ├── tests/
 │   ├── callbacks/   optim/       losses/       data/
 │   ├── inference/   evaluation/  profiling/    visualization/
-│   ├── io/          registry/     utils/
+│   ├── io/          utils/
 │   ├── architecture/              # import graph, exports, optional isolation
 │   ├── integration/               # narrow cross-domain and provider tests
 │   └── packaging/                 # wheel, sdist and installed imports
@@ -146,10 +143,9 @@ Read each row as **consumer → allowed direct GrayAI imports**. These are upper
 | Consumer | Allowed direct imports | Why |
 | --- | --- | --- |
 | `utils` | None | General primitives |
-| `registry` | None | Local name resolution |
 | `io` | `utils` | Small generic helpers |
 | `losses` | None | Tensor math and local reductions |
-| `optim` | `utils`, `registry` | Tensor state and optional explicit registration |
+| `optim` | `utils` | Tensor state and optimizer construction |
 | `profiling` | `utils` | Time and device primitives |
 | `visualization` | `utils` | Tensor conversion |
 | `data` | `utils`, `io` | Randomness and manifests |
@@ -169,7 +165,7 @@ Keep the package root free of domain imports. No module imports callbacks to emi
 
 - Canonical imports come from the owning domain, for example `from grayai.callbacks import EarlyStopping` and `from grayai.io import save_checkpoint`. The root exposes `__version__` from distribution metadata. Avoid wildcard re-exports, duplicate top-level aliases and dependency checks during import.
 - List documented exports in `__all__`. Private paths and underscore-prefixed adapters carry no stability promise. Use PascalCase for classes, snake_case for functions and keyword-only policy arguments. Provide typed signatures, return values, generics and narrow protocols. Ship `py.typed`. Keep provider types out of required public signatures.
-- Prefer functions for stateless operations and small classes for state or lifecycle. No registry lookup required for direct construction. State-bearing components provide `state_dict()`, `load_state_dict(state)` and, when meaningful, `reset()`. Validate a complete incoming state before mutating live state.
+- Prefer functions for stateless operations and small classes for state or lifecycle. State-bearing components provide `state_dict()`, `load_state_dict(state)` and, when meaningful, `reset()`. Validate a complete incoming state before mutating live state.
 - Explicitly state tensor layout, dimensions, dtype, device, broadcasting, gradient behavior, mutation, copies and units. Preserve placement by default. Make detaching, device transfers and synchronization visible. In-place tensor operations follow PyTorch's trailing underscore convention.
 - Raise `TypeError` for invalid input kinds, `ValueError` for invalid values and `KeyError` for missing keys. Preserve filesystem and backend exceptions with context. Missing optional features report the exact installation extra. Never silently retry a failed operation with weaker semantics.
 - Honor caller ownership of generators, handlers, files and modules. Limit changes in precision, gradients, hooks, RNG or profiling to an explicit scope with restoration on exceptions. No network access, device initialization, plugin loading, logging setup or worker startup at import time.
@@ -224,7 +220,6 @@ Only expose an extra when its feature and installation test exist. For example, 
 | Prediction and observation | Output alignment, weighting rules, efficient batching, timing protocol, coverage and result records | PyTorch inference contexts, native [operator profiler](https://docs.pytorch.org/docs/stable/profiler.html) and device counters. Use psutil for process memory. |
 | Persistence | Versioned schemas, safe defaults, recovery, checksums and commit policy | Standard library JSON, paths, hashing and transport, PyTorch tensor serialization, safe YAML, Pillow and filelock |
 | Presentation | Scalar record and plot semantics, tensor preparation, Grad-CAM from supplied tensors | Standard logging and CSV, Matplotlib, Graphviz, Rich and official tracker clients |
-| Extensions | Trusted registration and duplicate checks | Standard entry point metadata |
 
 A provider needs a concrete GrayAI responsibility such as validation, interoperability, or recovery. A one-to-one forwarding function should instead be a documentation link. For example, the scheduler factory may validate step units and warmup handoff. A second spelling for each PyTorch scheduler adds no value.
 
@@ -262,7 +257,6 @@ Use pytest with small deterministic CPU fixtures, independent temporary director
 | `profiling` | Known tiny operator counts, shared tensors, unsupported operations, warmup exclusion, synchronization and cleanup. Avoid fixed latency thresholds on shared CI. |
 | `visualization` | Headless axes, labels, dimensions, overlay alignment, known Grad-CAM input and closed figures. Limit pixel snapshots to pinned environments. |
 | `io` | Concurrent writes, interrupted replace, lock timeout, malformed files, unknown versions, path handling, checksums and old fixtures |
-| `registry` | Duplicate names, isolated registries, explicit discovery, unknown targets, bad arguments and constructor exception chains |
 | `utils` | RNG restoration, device validation, nested containers, timer behavior, logging isolation and missing environment information |
 
 ### CI and packaging gates
@@ -295,10 +289,10 @@ Execute documented snippets against installed artifacts. Label optional requirem
 | --- | --- | --- |
 | 0 · Architecture | This review, scope decisions and migration plan | Owner approves the proposed boundaries and Phase 1 |
 | 1 · Infrastructure | Package metadata, src layout, ignore rules, uv lock, tool configuration, import contracts, CI, docs scaffold, release configuration and contributor guidance | Clean checkout builds both formats, minimal install imports, architecture and quality checks pass, docs build, publishing disabled pending authorization |
-| 2 · Core | Independent callbacks, optimization, I/O, registry and utilities | Standalone CPU examples, state resume and failure tests, direct constructors with no plugins |
+| 2 · Core | Independent callbacks, optimization, I/O and utilities | Standalone CPU examples, state resume and failure tests, direct constructors with no plugins |
 | 3 · Data and losses | Losses, datasets, samplers and split utilities | Gradient references, repeatable sampling, audited partitions and manifest round trips |
 | 4 · Inference and analysis | Prediction, evaluation, profiling and visualization | Aligned TTA, OOF checks, measured benchmarks, integrated profiling callbacks and headless gallery tests |
 | 5 · Integrations | Advanced checkpoints, optional providers and performance work | Recovery tests, provider matrix and reproducible before/after benchmarks |
 | 6 · Release | Full suite, compatibility review, site, verified distributions, TestPyPI and approved PyPI release | Recorded CI and install results for the released artifacts |
 
-**Decision requested.** Approve the eleven-domain design, the state-only boundary for weights, and the single PyTorch-based distribution. Approval starts Phase 1 only. The exact supported version matrix will follow installation tests. License choice and publishing authority remain separate release decisions.
+**Decision requested.** Approve the ten-domain design, the state-only boundary for weights, and the single PyTorch-based distribution. Approval starts Phase 1 only. The exact supported version matrix will follow installation tests. License choice and publishing authority remain separate release decisions.

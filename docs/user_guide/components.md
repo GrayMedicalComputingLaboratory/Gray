@@ -98,5 +98,3 @@ For cloud sync, sign in to SwanLab and pass `mode="online"`. To use an existing 
 ## Observe results
 
 The profiler estimates FLOPs for supported operators. Inspect uncounted entries before comparing workloads. For CUDA benchmarks specify the device to synchronize. CPU memory reports process RSS in bytes. Pass prepared confusion matrices and error IDs to visualization functions and close returned figures. WandBLogger borrows an existing run. TensorBoardLogger closes only its own writer. Close progress and profiler callbacks in a finally block.
-
-Registry discovery loads code only for explicitly allowed entry points. Register a constructor directly when no discovery is needed.

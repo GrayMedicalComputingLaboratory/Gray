@@ -1,6 +1,26 @@
 {% macro t(zh,en) -%}
 <span lang="zh-CN">{{ zh|e }}</span><span lang="en">{{ en|e }}</span>
 {%- endmacro %}
+{% macro source_link(item) -%}
+<a class="source-link" href="{{ item.source|e }}" target="_blank" rel="noopener noreferrer" title="GitHub · {{ item.sig.split('(')[0]|e }}">[Source]</a>
+{%- endmacro %}
+{% macro parameters(item) -%}
+{% if item.params %}
+<div class="param-list">
+  <h3>{{ t('输入参数','Parameters') }}</h3>
+  <dl>
+    {% for p in item.params %}
+    <div class="param-row">
+      <dt><code>{{ p.name|e }}</code>{% if p.annotation %}<span class="param-type">{{ p.annotation|e }}</span>{% endif %}</dt>
+      <dd>{{ t(*p.text) }}
+        <div class="param-meta">{% if p.default is not none %}{{ t('默认值','Default') }} <code>{{ p.default|e }}</code>{% elif p.variadic %}{{ t('可变参数','Variadic') }}{% else %}{{ t('必填','Required') }}{% endif %}</div>
+      </dd>
+    </div>
+    {% endfor %}
+  </dl>
+</div>
+{% endif %}
+{%- endmacro %}
 {% macro icon(name) -%}
 <svg class="icon" aria-hidden="true"><use href="#i-{{ name }}"/></svg>
 {%- endmacro %}
@@ -95,12 +115,18 @@
         </details>
         {% for item in module.entries.values() %}
         <section class="entry" id="{{ item.id }}">
-          <h2><a href="#{{ item.id }}">{{ item.name }}</a><small class="{{ item.kind }}">{{ t('类','Class') if item.kind=='class' else t('函数','Function') }}</small></h2>
+          <h2><a href="#{{ item.id }}">{{ item.name }}</a><small class="{{ item.kind }}">{{ t('类','Class') if item.kind=='class' else t('函数','Function') }}</small>{{ source_link(item) }}</h2>
           <p>{{ t(*item.text) }}</p>
           <pre><code class="import">{{ ('from grayai.' ~ domain ~ ' import ' ~ item.name)|python_code|safe }}</code><code class="signature">{{ item.sig|python_code|safe }}</code></pre>
+          {{ parameters(item) }}
           {% if item.methods %}
           <details class="methods"><summary>{{ t('查看方法','Methods') }} · {{ item.methods|length }}</summary>
-            {% for method in item.methods %}<code>{{ method|python_code|safe }}</code>{% endfor %}
+            {% for method in item.methods %}
+            <div class="method">
+              <div class="method-head"><code>{{ method.sig|python_code|safe }}</code>{{ source_link(method) }}</div>
+              {{ parameters(method) }}
+            </div>
+            {% endfor %}
           </details>
           {% endif %}
         </section>

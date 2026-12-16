@@ -31,6 +31,5 @@ nav:
       - profiling: api/profiling.md
       - visualization: api/visualization.md
       - io: api/io.md
-      - registry: api/registry.md
       - utils: api/utils.md
   - Architecture proposal: architecture/grayai-specification.md

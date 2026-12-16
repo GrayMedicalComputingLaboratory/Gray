@@ -105,7 +105,7 @@ aside { padding:20px 0 30px 16px; top:calc(var(--header) + 12px); height:max-con
 aside .label { margin-left:0 }
 aside a,.jump a { display:block; padding:5px 0 }
 aside a.active { color:var(--accent); font-weight:650 }
-pre,.methods code { position:relative; background:var(--soft); border-radius:10px; border:1px solid var(--line); padding:16px 46px 16px 18px; margin:0; font:14px/1.75 var(--mono); white-space:pre-wrap; overflow-wrap:anywhere; tab-size:4; color:var(--ink) }
+pre,.method-head { position:relative; background:var(--soft); border-radius:10px; border:1px solid var(--line); padding:16px 46px 16px 18px; margin:0; font:14px/1.75 var(--mono); white-space:pre-wrap; overflow-wrap:anywhere; tab-size:4; color:var(--ink) }
 .entry pre { padding-right:18px }
 .import { display:block; padding-right:28px }
 .signature { display:block; margin-top:12px; padding-top:12px; border-top:1px solid var(--line) }
@@ -117,7 +117,23 @@ pre,.methods code { position:relative; background:var(--soft); border-radius:10p
 [data-theme=dark] :is(.s1,.s2,.mi,.mf) { color:#c4c4c4 }
 summary { color:var(--accent); font-size:14px; font-weight:600; width:fit-content }
 .methods { margin-top:14px }
-.methods code { display:block; margin-top:6px; padding:9px 14px }
+.method-head { display:flex; align-items:baseline; gap:12px; margin-top:12px; padding:10px 14px }
+.method-head code { min-width:0 }
+.source-link { margin-left:auto; font:500 13px/1.8 var(--mono); color:var(--muted); white-space:nowrap; letter-spacing:0 }
+.source-link:hover,.source-link:focus-visible { text-decoration:underline; text-underline-offset:3px }
+.param-list { margin:18px 0 12px; font-size:14px }
+.param-list h3 { margin:0 0 6px; font-size:14px; color:var(--ink) }
+.param-list dl,.param-list dd { margin:0 }
+.param-row { display:grid; grid-template-columns:minmax(0,30%) minmax(0,1fr); gap:20px; padding:12px 0; border-top:1px solid var(--line) }
+.param-row dt code { font:600 14px/1.6 var(--mono); color:var(--ink) }
+.param-type,.param-meta { display:block; margin-top:4px; color:var(--muted); font-size:13px }
+.param-type { font:12px/1.6 var(--mono) }
+.param-meta code { background:var(--soft); padding:1px 5px; border-radius:4px; color:var(--text); white-space:pre-wrap }
+@media (max-width:640px) {
+  .param-row { grid-template-columns:minmax(0,1fr); gap:5px }
+  .param-type { display:inline; margin-left:10px }
+  .method-head { flex-wrap:wrap; gap:3px }
+}
 article { max-width:850px; line-height:1.9; margin:auto }
 article a { color:var(--accent) }
 article h2 { margin:34px 0 12px }
@@ -190,6 +206,6 @@ input { flex:1; min-width:0; font-size:16px; outline:0!important }
   h1 { font-size:27px }
   .entry h2 { font-size:18px }
   .entry, .entries { min-width:0 }
-  pre,.methods code { font-size:13px }
+  pre,.method-head { font-size:13px }
   th,td { padding:7px }
 }

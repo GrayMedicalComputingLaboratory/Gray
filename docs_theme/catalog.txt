@@ -111,8 +111,6 @@ save_weights|将具名张量字典单独保存为权重文件。|Save a mapping 
 sha256|计算文件的 SHA-256 摘要并返回十六进制字符串。|Compute a file’s SHA-256 digest and return it as hexadecimal text.
 write_image|调用图像对象的 save 方法，以原子替换方式写入文件。|Use the image’s save method to write the destination atomically.
 write_json|以 UTF-8 原子写入 JSON，拒绝 NaN 和无穷值。|Write UTF-8 JSON atomically, rejecting NaN and infinity.
-[registry] 组件注册|Registry|按名称注册、发现与构建组件|Register, discover and build components|box
-Registry|用 register 装饰器注册构造函数，通过 build 按名称创建实例。discover 仅加载明确允许的入口点。|Register constructors with the register decorator and build instances by name. Limit discovery to explicitly allowed entry points.
 [utils] 通用工具|Utilities|随机种子、设备与张量转换|Seeds, devices and tensor conversion|wrench
 Stopwatch|从创建时开始计时，调用 elapsed() 获取经过的秒数。可注入自定义时钟。|Start timing on construction and call elapsed() for seconds since creation. Accepts a custom clock.
 capture_rng_state|保存 Python、PyTorch CPU 以及已初始化的 CUDA 随机数生成器状态。|Capture Python, PyTorch CPU and initialized CUDA random generator states.

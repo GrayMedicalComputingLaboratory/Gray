@@ -100,5 +100,3 @@ with closing(SwanLabLogger(project="GrayAI", name="fold1")) as logger:
 性能分析器只统计受支持算子的 FLOPs。比较工作负载前，请先检查未计入的算子。测试 CUDA 性能时要指定同步设备。CPU 常驻内存以字节为单位。将已计算的混淆矩阵或选好的错误样本 ID 传给可视化函数，使用后关闭图形。
 
 WandBLogger 复用已有的运行实例。TensorBoardLogger 只关闭自己创建的写入器。请在 finally 语句块中关闭进度条和性能分析回调。
-
-Registry 仅加载明确允许的入口点。无需发现插件时可直接注册构造函数。

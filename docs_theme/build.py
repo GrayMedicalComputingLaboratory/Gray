@@ -2,6 +2,7 @@
 
 import ast
 import json
+import os
 import re
 from pathlib import Path
 
@@ -14,6 +15,7 @@ from pygments.lexers import PythonLexer
 HERE = Path(__file__).parent
 ROOT = HERE.parent
 SOURCE = ROOT / "src" / "grayai"
+REPO = "https://github.com/GrayMedicalComputingLaboratory/Gray"
 GUIDES = {
     "getting_started/install.md": ("快速开始", "Getting started"),
     "user_guide/components.md": ("组件示例", "Component recipes"),
@@ -34,9 +36,57 @@ def signature(node, *, constructor=None):
     return result
 
 
-def describe(node, definitions):
+def parameter_docs():
+    docs = {}
+    for line in read(HERE / "parameters.txt").splitlines():
+        if not line.strip():
+            continue
+        keys, zh, en = line.split("|")
+        for key in keys.split():
+            if key in docs or not zh.strip() or not en.strip():
+                raise PluginError(f"Duplicate or incomplete parameter: {key}")
+            docs[key] = (zh, en)
+    return docs
+
+
+def parameters(node, docs):
+    if node is None:
+        return []
+    args = node.args
+    positional = args.posonlyargs + args.args
+    defaults = [None] * (len(positional) - len(args.defaults)) + args.defaults
+    pairs = list(zip(positional, defaults, strict=True))
+    if args.vararg:
+        pairs.append((args.vararg, None))
+    pairs.extend(zip(args.kwonlyargs, args.kw_defaults, strict=True))
+    if args.kwarg:
+        pairs.append((args.kwarg, None))
+    rows = []
+    for arg, default in pairs:
+        if arg.arg == "self":
+            continue
+        key = f"{node.doc_key}.{arg.arg}"
+        description = docs.get(key)
+        if not description:
+            raise PluginError(f"Missing bilingual parameter description for {key}")
+        prefix = "**" if arg is args.kwarg else "*" if arg is args.vararg else ""
+        rows.append(
+            dict(
+                name=prefix + arg.arg,
+                annotation=ast.unparse(arg.annotation) if arg.annotation else "",
+                default=ast.unparse(default) if default is not None else None,
+                variadic=bool(prefix),
+                text=description,
+            )
+        )
+    return rows
+
+
+def describe(node, definitions, docs):
     if isinstance(node, ast.FunctionDef):
-        return {"sig": signature(node), "methods": []}
+        return dict(
+            sig=signature(node), source=node.source, params=parameters(node, docs), methods=[]
+        )
 
     def methods(cls):
         for base in cls.bases:
@@ -47,10 +97,13 @@ def describe(node, definitions):
                 yield member.name, member
 
     members = dict(methods(node))
+    constructor = members.get("__init__")
     return {
-        "sig": signature(members.get("__init__"), constructor=node.name),
+        "sig": signature(constructor, constructor=node.name),
+        "source": node.source,
+        "params": parameters(constructor, docs),
         "methods": [
-            signature(method)
+            describe(method, definitions, docs)
             for name, method in members.items()
             if not name.startswith("_") or name in {"__getitem__", "__len__", "__call__"}
         ],
@@ -73,14 +126,28 @@ def exports(domain):
             f"{domain} directives disagree with __all__: {set(names) ^ set(directives)}"
         )
     definitions = {}
+    revision = os.environ.get("GITHUB_SHA") or "main"
     for path in directory.glob("*.py"):
+        url = f"{REPO}/blob/{revision}/{path.relative_to(ROOT).as_posix()}"
         for node in ast.parse(read(path)).body:
             if isinstance(node, (ast.ClassDef, ast.FunctionDef)):
+                node.source = f"{url}#L{node.lineno}"
+                node.doc_key = node.name
+                if isinstance(node, ast.ClassDef):
+                    for method in node.body:
+                        if isinstance(method, ast.FunctionDef):
+                            method.source = f"{url}#L{method.lineno}"
+                            method.doc_key = (
+                                node.name
+                                if method.name == "__init__"
+                                else f"{node.name}.{method.name}"
+                            )
                 definitions[node.name] = node
     return names, definitions
 
 
 def catalog():
+    docs = parameter_docs()
     modules = {}
     for line in read(HERE / "catalog.txt").splitlines():
         if line.startswith("["):
@@ -112,7 +179,7 @@ def catalog():
         if set(names) != entries.keys():
             raise PluginError(f"Check translations for {key}: {set(names) ^ entries.keys()}")
         for name, entry in entries.items():
-            entry.update(describe(definitions[name], definitions))
+            entry.update(describe(definitions[name], definitions, docs))
             entry["kind"] = "class" if isinstance(definitions[name], ast.ClassDef) else "def"
             entry["id"] = f"grayai.{key}.{name}"
     return modules
@@ -123,7 +190,7 @@ def search_rows(modules):
         path = f"api/{key}/index.html"
         yield [path, f"grayai.{key}", *module["title"], " ".join(module["summary"])]
         for entry in module["entries"].values():
-            methods = " ".join(m.partition("(")[0] for m in entry["methods"])
+            methods = " ".join(m["sig"].partition("(")[0] for m in entry["methods"])
             yield [path + "#" + entry["id"], entry["id"], *entry["text"], methods]
     for path, titles in GUIDES.items():
         yield [path[:-3] + "/index.html", "", *titles, ""]

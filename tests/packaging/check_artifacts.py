@@ -28,7 +28,6 @@ def check(directory: Path) -> None:
             "losses",
             "optim",
             "profiling",
-            "registry",
             "utils",
             "visualization",
         }

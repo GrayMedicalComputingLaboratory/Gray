@@ -10,9 +10,8 @@ import grayai
 def test_imports():
     allowed = {
         "utils": "",
-        "registry": "",
         "losses": "",
-        "optim": "utils registry",
+        "optim": "utils",
         "io": "utils",
         "data": "utils io",
         "evaluation": "utils io data",

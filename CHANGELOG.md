@@ -2,6 +2,12 @@
 
 <!-- towncrier release notes start -->
 
+## 0.3.0
+
+- **Breaking change** — Remove `grayai.registry`. Replace registry lookups with direct imports or an application-owned mapping before upgrading.
+- Document parameter types, defaults, required arguments and tensor shapes in Chinese and English. Each API entry and method links to its definition on GitHub.
+- Add integration tests for EMA and SWA updates, gradient and learning rate monitoring, out-of-fold predictions, summary statistics and confidence intervals.
+
 ## 0.2.0
 
 - Add 2D, 2.5D and 3D test-time augmentation to `spatial_tta`. Slice stacks retain their order and volumetric predictions are aligned before averaging.

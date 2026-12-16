@@ -99,6 +99,30 @@ def test_resume(factory):
     assert b.last == -1
 
 
+def test_manager_averages_and_monitors_real_updates():
+    model = torch.nn.Linear(1, 1, bias=False)
+    with torch.no_grad():
+        model.weight.fill_(1)
+    optimizer = torch.optim.SGD(model.parameters(), lr=0.25)
+    manager = c.CallbackManager()
+    ema = c.ModelEMACallback(decay=0.75)
+    swa = c.SWACallback()
+    manager.add("ema", ema, event="on_update")
+    manager.add("swa", swa, event="on_update")
+    manager.add("grad", c.GradientMonitor(), event="on_backward")
+    manager.add("lr", c.LearningRateMonitor(), event="on_step_start")
+    for index in range(2):
+        optimizer.zero_grad()
+        model(torch.tensor([[2.0]])).sum().backward()
+        grad = manager.emit("on_backward", named=model.named_parameters())
+        assert grad == {"grad": {"weight": 2.0}}
+        assert manager.emit("on_step_start", optimizer=optimizer) == {"lr": {"group_0": 0.25}}
+        optimizer.step()
+        manager.emit("on_update", state=model.state_dict(), index=index)
+    assert ema.average.values["weight"].item() == pytest.approx(0.375)
+    assert swa.average.values["weight"].item() == pytest.approx(0.25)
+
+
 def test_monitors():
     param = torch.nn.Parameter(torch.ones(1))
     assert c.GradientMonitor().step([("x", param)]) == {"x": None}
