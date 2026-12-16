@@ -31,7 +31,12 @@ all = ["pillow","numpy","pyyaml","filelock","scikit-learn","scipy","psutil","mat
 [dependency-groups]
 test = ["pytest>=8", "coverage[toml]>=7"]
 lint = ["ruff", "pyright"]
-docs = ["mkdocs-material", "mkdocstrings[python]"]
+docs = [
+    "mkdocs-material",
+    "mkdocstrings[python]",
+    # mkdocstrings 1.0 on Python 3.10 uses the pre-12 Highlight constructor.
+    "pymdown-extensions<12; python_version < '3.11'",
+]
 release = ["towncrier", "twine"]
 
 [tool.hatch.build.targets.wheel]
