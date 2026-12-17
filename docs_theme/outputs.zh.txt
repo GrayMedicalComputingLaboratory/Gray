@@ -33,8 +33,6 @@ TensorBoardLogger.close|无返回值。刷新写入器，只关闭当前记录�
 WandBLogger.log|无返回值。将该步的值发送给传入的实验。
 Timer.start|无返回值。设置或重置计时起点。
 Timer.stop|返回耗时秒数并清除计时起点，下次需重新启动。
-Profiler.step|无返回值。按窗口启动、推进或停止传入的分析器。
-Profiler.close|无返回值。停止正在运行的分析器并清除运行标志。
 EarlyStopping.reset|无返回值。清空最佳值、等待计数和停止标志。
 EarlyStopping.step|超过容忍次数时返回 True，此后一直返回 True，直至重置。
 EarlyStopping.state_dict|包含配置、最佳值、最佳步数、未改善次数和停止标志的字典。

@@ -89,30 +89,6 @@ for epoch, loss in enumerate([0.40, 0.32, 0.35, 0.37], start=1):
         break
 ```
 
-::: grayai.callbacks.Profiler
-    options:
-      show_root_heading: true
-      show_source: false
-      inherited_members: false
-      members: false
-
-```python
-import torch
-from grayai.callbacks import Profiler
-
-cpu = torch.profiler.ProfilerActivity.CPU
-trace = torch.profiler.profile(activities=[cpu])
-window = Profiler(trace, start=1, stop=3)
-try:
-    for step in range(4):
-        window.step(step)
-        x = torch.randn(32, 32)
-        y = x @ x.T
-finally:
-    window.close()
-print(trace.key_averages().table(row_limit=3))
-```
-
 ::: grayai.callbacks.ProgressBar
     options:
       show_root_heading: true

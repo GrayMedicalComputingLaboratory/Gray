@@ -6,8 +6,6 @@ import pytest
 import torch
 
 from grayai.callbacks import ProgressBar, RichModelSummary
-from grayai.callbacks.logging import RichProgressBar
-from grayai.callbacks.timing import ProgressBar as LegacyBar
 
 
 @pytest.fixture(autouse=True)
@@ -69,7 +67,7 @@ def test_model_summary_job_log(tmp_path, monkeypatch, legacy_windows):
 
 def test_epoch_summary_and_checkpoint():
     console = make_console()
-    bar = RichProgressBar(objective="loss", monitor="val/dice", console=console)
+    bar = ProgressBar(objective="loss", monitor="val/dice", console=console)
     with bar.display(fold=0):
         bar.begin_epoch(0, 5, 0.001)
         assert list(bar.wrap(range(3), 3, "train")) == [0, 1, 2]
@@ -167,7 +165,7 @@ def test_disabled_without_rich(monkeypatch, capsys):
     def unexpected_import(*args):
         pytest.fail("disabled progress must not import Rich")
 
-    monkeypatch.setattr("grayai.callbacks.logging.import_module", unexpected_import)
+    monkeypatch.setattr("grayai.callbacks.progress_bar.import_module", unexpected_import)
     bar = ProgressBar(enabled=False)
     with bar.display():
         bar.begin_epoch(0, 1, 0.1)
@@ -180,10 +178,9 @@ def test_disabled_without_rich(monkeypatch, capsys):
     assert capsys.readouterr() == ("", "")
 
 
-def test_legacy_manual_progress():
-    assert LegacyBar is ProgressBar is RichProgressBar
+def test_manual_progress():
     console = make_console(terminal=True)
-    bar = LegacyBar(total=3, console=console)
+    bar = ProgressBar(total=3, console=console)
     bar.step(1)
     bar.step(3)
     bar.close()

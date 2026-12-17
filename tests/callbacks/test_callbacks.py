@@ -36,22 +36,12 @@ def test_stop():
             cb.load_state_dict({**cb.state_dict(), k: v})
 
 
-def test_timer_and_profiler():
+def test_timer():
     t = c.Timer(iter([1.0, 2.0]).__next__)
     with pytest.raises(RuntimeError):
         t.stop()
     t.start()
     assert t.stop() == 1
-    p = Mock()
-    cb = c.Profiler(p, 1, 3)
-    for i in range(4):
-        cb.step(i)
-    p.start.assert_called_once()
-    p.stop.assert_called_once()
-    p.step.assert_called_once()
-    bar = c.ProgressBar(enabled=False)
-    bar.step(1)
-    bar.close()
 
 
 def test_logging(tmp_path):

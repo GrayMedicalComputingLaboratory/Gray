@@ -29,10 +29,6 @@ SaveCheckpoint.load_state_dict.state|相同 mode 下的 state_dict() 结果或�
 CSVLogger.path|记录步数和指标的 CSV 文件路径。|CSV file for training steps and metrics.
 CSVLogger.log.step SwanLabLogger.log.step TensorBoardLogger.log.step WandBLogger.log.step|本组指标对应的全局步数，用于对齐日志。|Global step used to align this set of metrics across logs.
 CSVLogger.log.values SwanLabLogger.log.values TensorBoardLogger.log.values WandBLogger.log.values|指标名到标量值的映射，例如 {'loss': 0.21}。|Scalar values keyed by metric name, for example {'loss': 0.21}.
-Profiler.step.index|用于判断是否采样的当前步编号。|Current step index used to decide when to collect measurements.
-Profiler.profiler|提供 start()、step() 和 stop() 的性能分析器。|Profiler exposing start(), step() and stop().
-Profiler.start|启动分析器的步编号，必须非负。|Nonnegative step index at which profiling starts.
-Profiler.stop|停止采集的步编号，不包含该步，必须大于 start。|Exclusive end of the profiling window, greater than start.
 RichModelSummary.max_depth|显示的模块层数。1 仅列出直接子模块，0 只显示总数，负数展开全部层级。|Number of module levels to display. Use 1 for direct children, 0 for the total alone, or a negative value for all levels.
 RichModelSummary.console|用于显示表格的 Rich Console。省略时使用 Rich 默认控制台。|Rich Console for the table. Omit to use the default Rich console.
 RichModelSummary.show.model|要统计的 PyTorch 模型。每行包含该模块及其子模块的参数，统计时无需执行前向传播。|PyTorch model to inspect. Each row includes the module’s descendants. No forward pass is needed.
