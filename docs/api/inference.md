@@ -107,7 +107,7 @@ predictions = vote(labels)
 print(predictions.tolist())  # [0, 1, 2]
 ```
 
-::: grayai.inference.oof
+::: grayai.inference.OOF
     options:
       show_root_heading: true
       show_source: false
@@ -115,29 +115,46 @@ print(predictions.tolist())  # [0, 1, 2]
       members: false
 
 ```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
 import torch
-from grayai.inference import oof
+from grayai.callbacks import SaveCheckpoint
+from grayai.inference import OOF, predict_batch
 
-folds = [0, 1, 0, 1]
-targets = torch.tensor([1., 2., 3., 5.])
 
-def fit_predict(train_idx, valid_idx):
-    mean = targets[train_idx].mean()
-    return mean.expand(len(valid_idx))
+def valid_one_epoch(model, x, y):
+    preds = predict_batch(model.eval(), x)
+    return -(preds - y).abs().mean().item()
 
-preds = oof(folds, fit_predict, summary=True)
-assert preds.tolist() == [3.5, 2.0, 3.5, 2.0]
-```
 
-::: grayai.inference.oof_summary
-    options:
-      show_root_heading: true
-      show_source: false
-      inherited_members: false
-      members: false
+x = torch.arange(4.0).reshape(-1, 1)
+y = 2 * x
+oof = OOF(summary=True)
 
-```python
-from grayai.inference import oof_summary
+with TemporaryDirectory() as tmp:
+    for fold, ids in enumerate(([0, 2], [1, 3]), start=1):
+        train_ids = [i for i in range(len(x)) if i not in ids]
+        model = torch.nn.Linear(1, 1)
+        optimizer = torch.optim.SGD(model.parameters(), lr=0.05)
+        directory = Path(tmp) / f"fold-{fold}"
+        checkpoint = SaveCheckpoint(directory)
 
-oof_summary([0, 1, 0, 2, 1, 0])
+        for epoch in range(3):
+            model.train()
+            optimizer.zero_grad()
+            loss = (model(x[train_ids]) - y[train_ids]).square().mean()
+            loss.backward()
+            optimizer.step()
+            score = valid_one_epoch(model, x[ids], y[ids])
+            checkpoint.save(model, epoch=epoch, score=score)
+
+        model.load_state_dict(torch.load(directory / "best.pt", weights_only=True))
+        preds = predict_batch(model.eval(), x[ids])
+        oof.update(fold=fold, preds=preds, targets=y[ids], ids=ids)
+
+    result = oof.compute()
+    assert result.ids == [0, 2, 1, 3]
+    assert result.folds.tolist() == [1, 1, 2, 2]
+    oof.save(Path(tmp) / "oof.csv")
 ```

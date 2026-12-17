@@ -112,6 +112,14 @@ generate_heatmap.blur|默认开启。设为 False 可查看未平滑的图块分
 generate_heatmap.alpha|热图不透明度，0 仅显示原图，1 完全着色。|Opacity from zero (slide only) to one (full color).
 generate_heatmap.cmap|Matplotlib 色图名称，默认 coolwarm。|Matplotlib colormap name, default coolwarm.
 generate_heatmap.convert_to_percentiles|将平均秩除以图块数，分数相同的图块共享平均秩。|Divide each rank by the patch count, averaging tied ranks.
-oof.folds oof_summary.folds|一维折号序列，每个样本对应一个非负整数，至少两折。同一患者的样本应分到同一折。|One nonnegative integer fold ID per sample, with at least two distinct IDs. Keep samples from the same patient in one fold.
-oof.fit_predict|接收训练和验证索引（CPU int64 张量）。每折仅用训练数据拟合预处理和新模型，按验证索引顺序返回形状为 (验证数, …) 的张量。各折输出的其余维度、类型和设备须一致。|Receives CPU int64 training and validation indices. Fit preprocessing and a fresh model on training rows only. Return a tensor shaped (n_valid, ...) in validation order with consistent trailing dimensions, dtype and device.
-oof.summary|默认 False。设为 True 时，训练前打印与 oof_summary 相同的表格，不改变返回值。|Set True to print the same table as oof_summary before fitting. Defaults to False and does not change the return value.
+OOF.summary|默认 False。设为 True 时，compute() 打印各折验证样本数和总数。|Set True to print validation counts by fold and the total when compute() runs. Defaults to False.
+OOF.update.fold|当前批次所属的非负整数折号，如 1。同一折可以分多批传入。|Nonnegative integer identifying this batch's fold, such as 1. Multiple batches can share a fold.
+OOF.update.preds|形状为 (N, …) 的验证集预测张量，每个样本一行。各批次的非样本维度和数据类型须一致。|Held-out predictions of shape (N, ...), one row per sample. Keep the trailing dimensions and dtype consistent across batches.
+OOF.update.targets|可选真实标签张量，形状为 (N, …)，顺序与预测一致。若提供，每批都须提供并保持非样本维度和数据类型一致。|Optional targets of shape (N, ...) in prediction order. If used, supply them for every batch with consistent trailing dimensions and dtype.
+OOF.update.ids|可选的 N 个字符串或整数样本编号，与预测顺序一致。若提供，每批都须提供。|Optional list of N string or integer sample IDs in prediction order. If used, supply IDs for every batch.
+OOF.save.path|输出 CSV 文件路径。自动创建父目录，已有文件会被覆盖。|Destination CSV path. Creates parent directories and replaces existing contents.
+snapshot.source|本地项目目录。复制 Python、Notebook、脚本、原生源码、JSON、YAML、TOML、INI、CFG、文本、Markdown 和锁文件。|Local project folder. Includes Python, notebooks, scripts, native sources, JSON, YAML, TOML, INI, CFG, text, Markdown and lock files.
+snapshot.output_dir|快照的父目录。建议指定独立输出子目录。跳过该子目录、隐藏项、符号链接、常见缓存和旧快照。|Parent directory for snapshots. Use a dedicated output subdirectory. That subdirectory, hidden entries, symlinks, common caches and prior snapshots are skipped.
+log_config.config|字典、argparse.Namespace、UTF-8 编码的 JSON、YAML、YML 文件或配置文件夹。递归读取目录，YAML 使用 safe_load。|Mapping, argparse.Namespace, UTF-8 JSON, YAML or YML file or directory. Reads directories recursively and parses YAML with safe_load.
+parse_args.parser|已通过 add_argument 定义好参数的 argparse.ArgumentParser。|An argparse.ArgumentParser configured with add_argument.
+parse_args.args|可选参数列表，不包含程序名。默认在 Jupyter 内核使用空列表，在普通脚本读取命令行。|Optional argument list without a program name. Defaults to an empty list in Jupyter kernels or command-line arguments in scripts.

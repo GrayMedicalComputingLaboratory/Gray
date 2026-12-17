@@ -2,6 +2,15 @@
 
 <!-- towncrier release notes start -->
 
+## 0.10.0
+
+- **Breaking change** — Replace `oof()` and `oof_summary()` with `grayai.inference.OOF`. Keep validation score-only and pass held-out predictions from each fold's best model to `update()`. `compute()` returns CPU tensors in update order. Pass sample IDs to align predictions with the original rows. Use `summary=True` for counts and `save()` for CSV export.
+- Save source files and configuration with `snapshot()`. Repeated calls create numbered directories. Review copied files for embedded secrets before sharing.
+- Display JSON, YAML, configuration directories, mappings and argparse namespaces with `log_config()`. Rich and PyYAML are now base dependencies.
+- Use `parse_args()` in scripts and Jupyter without passing kernel arguments to argparse.
+- Import `ProgressBar` and `RichModelSummary` from `grayai.callbacks.logging` or their existing locations.
+- Update the English and Chinese API reference, examples and README.
+
 ## 0.9.0
 
 - **Breaking change** — Rename the `SaveCheckpoint` keyword and attribute from `strategy` to `save_strategy`. Use `SaveCheckpoint(directory, save_strategy="all")` for per-epoch snapshots. The default `"best_last"` still keeps only the best and latest checkpoints.

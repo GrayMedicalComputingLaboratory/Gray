@@ -1424,10 +1424,12 @@ wheels = [
 
 [[package]]
 name = "grayai"
-version = "0.9.0"
+version = "0.10.0"
 source = { editable = "." }
 dependencies = [
     { name = "python-dotenv" },
+    { name = "pyyaml" },
+    { name = "rich" },
     { name = "torch", version = "2.14.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
     { name = "torch", version = "2.15.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
 ]
@@ -1524,6 +1526,8 @@ requires-dist = [
     { name = "pillow", marker = "extra == 'wsi'", specifier = ">=10" },
     { name = "pydicom", marker = "extra == 'dicom'", specifier = ">=3" },
     { name = "python-dotenv", specifier = ">=1.0" },
+    { name = "pyyaml", specifier = ">=6" },
+    { name = "rich", specifier = ">=13" },
     { name = "rich", marker = "extra == 'all'" },
     { name = "rich", marker = "extra == 'progress'" },
     { name = "simpleitk", marker = "extra == 'dicom'", specifier = ">=2.3" },

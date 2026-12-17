@@ -9,10 +9,10 @@ GrayAI 是由 **GrayMedicalImagingLabtory** 开发的 PyTorch 训练与推理框
 | 模块 | 功能 |
 | --- | --- |
 | `grayai.callbacks` | 随机种子、EMA 和 SWA 权重平均、早停、检查点、日志与计时 |
-| `grayai.inference` | 单批、流式与折外预测（OOF）、2D / 2.5D / 3D TTA、预测融合与投票 |
+| `grayai.inference` | 单批与流式推理、折外预测收集（OOF）、2D / 2.5D / 3D TTA、预测融合与投票 |
 | `grayai.dicom` | 调窗、HU 转换、重采样、切片、部分元数据清理与 NIfTI 导出（可选依赖 `dicom`） |
 | `grayai.wsi` | 缩略图、MPP、流式切块与支持高斯模糊的 CLAM 风格热图（可选依赖 `wsi`） |
-| `grayai.utils` | 用 `activate_env()` 加载 `.env` 中的环境变量 |
+| `grayai.utils` | 代码快照、彩色配置树、脚本与 Jupyter 参数解析、加载 `.env` |
 
 ## 安装
 
@@ -40,3 +40,26 @@ assert mask.shape == image.shape
 每次优化器成功更新参数后调用 `ema.step()`，每轮结束时调用 `swa.step(epoch)`。两者可独立使用。要恢复训练，可用 `format="ckpt"` 保存训练模型，并按需向 `save()` 传入 `ema_model=ema` 或 `swa_model=swa`，也可以同时传入两者。
 
 `SaveCheckpoint` 默认保留 `best.pt` 和 `last.pt`，使用 `save_strategy="all"` 可额外保留每轮权重。
+
+## 收集折外预测（OOF）
+
+在交叉验证循环前创建一次 `oof = OOF(summary=True)`，从 `grayai.inference` 导入 `OOF`。每轮的 `valid_one_epoch()` 仍只返回分数。每折训练结束后，加载该折的 `best.pt`，对该折验证集单独推理，按批调用 `oof.update(fold, preds, targets, ids)`。标签和样本编号可省略。
+
+所有折结束后，`result = oof.compute()` 按传入顺序返回预测、折号、标签和样本编号，并打印每折样本数和总数。用 `result.ids` 对齐原始数据。标量或向量预测可用 `oof.save("oof.csv")` 导出。
+
+## 实验快照与配置
+
+在项目根目录运行以下代码。脚本读取命令行参数，Jupyter 默认使用解析器的默认值。也可通过 `parse_args(parser, ["--epochs", "5"])` 显式指定参数。
+
+```python
+import argparse
+from grayai.utils import log_config, parse_args, snapshot
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--epochs", type=int, default=20)
+args = parse_args(parser)
+log_config(args)
+saved = snapshot(".", "outputs")
+```
+
+用 `log_config("config")` 递归展示 JSON 和 YAML 配置。快照保存在 `outputs/snapshot`，重复运行时自动编号。日志会遮蔽常见密钥字段，快照文件保留原文。分享前请检查配置和 Notebook 输出。

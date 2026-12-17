@@ -1,4 +1,4 @@
-"""Training metrics sent to CSV, SwanLab, TensorBoard or W&B."""
+"""Training loggers, progress display and model summary."""
 
 from __future__ import annotations
 
@@ -7,6 +7,18 @@ from collections.abc import Mapping
 from importlib import import_module
 from pathlib import Path
 from typing import Any
+
+from .progress_bar import ProgressBar
+from .rich_model_summary import RichModelSummary
+
+__all__ = [
+    "CSVLogger",
+    "ProgressBar",
+    "RichModelSummary",
+    "SwanLabLogger",
+    "TensorBoardLogger",
+    "WandBLogger",
+]
 
 
 class CSVLogger:

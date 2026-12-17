@@ -51,5 +51,10 @@ get_mpp|每像素微米数 (x, y)。元数据缺失或无效时抛出 ValueError
 extract_patches|每次返回原始层坐标 (x, y) 和对应的 RGB Pillow 图块。
 patch_coordinates|按行依次返回原始层左上角坐标 (x, y)，跳过边缘残块。
 generate_heatmap|RGB Pillow 热图。重叠区取均值，未覆盖区域保留原图。
-oof|按输入顺序排列、形状为 (样本数, …) 的预测张量。保留预测的类型和设备，结果与梯度计算图分离。
-oof_summary|无返回值。打印各折训练数、验证数和总验证数。已安装 Rich 时显示表格，否则使用纯文本。
+OOF.update|无返回值。按传入顺序保存脱离计算图的 CPU 副本，保留张量的数据类型。
+OOF.compute|按收集顺序返回 OOFResult，含 CPU 张量 preds、folds 和可选的 targets，以及可选的编号列表 ids。未传入的字段为 None。空集合会引发 ValueError。
+OOF.save|返回 CSV 文件路径，每行一个样本，包含可选的 id、折号 fold、可选的 target 和预测 pred。仅支持 (N,) 和 (N, C) 张量，多列时列名带编号。空间预测请用 compute() 获取。
+OOF.reset|无返回值。清空已收集的数据，保留 summary 设置，已返回的结果不受影响。
+snapshot|保留原目录结构的绝对路径。首次保存到 snapshot，重复调用依次创建 snapshot-2 等目录。原样复制文件，分享前请检查内嵌密钥和 Notebook 输出。
+log_config|无返回值。只在展示时遮蔽常见密钥字段。文件类型不受支持或目录中没有配置时引发 ValueError。
+parse_args|解析后的 argparse.Namespace。非法参数或缺少必填参数时沿用原解析器的处理方式，不修改 sys.argv。

@@ -186,3 +186,11 @@ def test_manual_progress():
     bar.close()
     bar.close()
     assert "3/3" in console.file.getvalue()
+
+
+def test_logging_exports():
+    from grayai.callbacks import RichModelSummary
+    from grayai.callbacks import logging as training_logs
+
+    assert training_logs.ProgressBar is ProgressBar
+    assert training_logs.RichModelSummary is RichModelSummary
