@@ -23,7 +23,7 @@ OOF|每折训练结束后，加载该折最佳权重，对验证集单独推理�
 [utils] 通用工具|Utilities|权重加载、续训、实验配置与环境信息|Weights, training recovery, experiment settings and runtime details|wrench
 activate_env|将 .env 中的赋值写入当前进程。默认保留已有变量，日志只显示文件名和数量。|Load assignments into the current process. Keep existing variables by default and log only the filename and counts.
 snapshot|为本次实验保存代码和配置快照。成功后显示 📷、文件数和保存位置。|Save code and configuration for a run. Show 📷, the file count and destination on success.
-log_config|以彩色树状结构展示配置。已启用 INFO 日志时写入纯文本。目录下的配置按相对路径分组，不合并同名参数。|Display a colored tree or write plain text to an active INFO log. Group files by relative path without merging keys.
+log_config|按原顺序显示 CONFIG 树，每组配置使用 YAML 缩进和语法高亮。INFO 日志使用纯文本，目录按相对路径分组。|Show a CONFIG tree in input order with highlighted YAML for each group. INFO logs use plain text. Directories group files by relative path.
 parse_args|让脚本和 Jupyter 共用 argparse 解析器。自动忽略内核启动参数，保留必填参数和类型检查。|Use one argparse parser in scripts and Jupyter. Skip kernel launch arguments while preserving required arguments and type checks.
 load_weights|加载模型权重，自动识别常见检查点结构和统一的包装前缀。|Load model weights from common checkpoint formats and strip shared wrapper prefixes.
 resume_training|从 SaveCheckpoint 的 ckpt 恢复训练状态，并返回下一轮编号。|Restore training state from a SaveCheckpoint ckpt and return the next epoch.

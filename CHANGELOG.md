@@ -2,6 +2,10 @@
 
 <!-- towncrier release notes start -->
 
+## 0.12.1
+
+- Show a `CONFIG` tree with one branch per top-level setting in `log_config()`. Nested values use highlighted YAML in input order. INFO logs retain plain text and common credential fields stay masked.
+
 ## 0.12.0
 
 - **Breaking change** — Replace `from grayai.inference import tta` with `from grayai.inference import TTA` and call `TTA(...)`. The arguments and prediction behavior are unchanged.

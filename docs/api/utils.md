@@ -57,7 +57,11 @@ with TemporaryDirectory() as tmp:
     log_config(config)
     log_config(config / "train.yaml")
 
-log_config({"optimizer": {"lr": 0.001, "amp": True}})
+log_config({
+    "data": {"batch_size": 128, "columns": {"fold": None}},
+    "model": {"_target_": "timm.create_model", "pretrained": False},
+    "fold": 1,
+})
 ```
 
 ::: grayai.utils.parse_args

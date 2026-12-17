@@ -7,7 +7,7 @@ import logging
 import os
 import re
 from argparse import Namespace
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterator, Mapping, Sequence
 from io import StringIO
 from pathlib import Path
 from shutil import copy2
@@ -16,6 +16,7 @@ from typing import Any
 
 from rich.console import Console
 from rich.highlighter import ReprHighlighter
+from rich.syntax import Syntax
 from rich.text import Text
 from rich.tree import Tree
 
@@ -132,29 +133,34 @@ def _read(path: Path) -> Any:
         return yaml.safe_load(file)
 
 
-def _branch(tree: Tree, data: Any, parents: set[int]) -> None:
+def _display_value(data: Any, parents: set[int]) -> Any:
     if id(data) in parents:
         raise ValueError("Circular configuration")
-    if not isinstance(data, (Mapping, list, tuple)) or not data:
-        tree.add(ReprHighlighter()(repr(data)))
-        return
     parents = parents | {id(data)}
-    items = data.items() if isinstance(data, Mapping) else enumerate(data)
-    for key, value in items:
-        label = Text(str(key))
-        label.stylize("bold cyan")
-        if _SECRET.search(str(key)):
-            value = "***"
-        if isinstance(value, (Mapping, list, tuple)) and value:
-            _branch(tree.add(label), value, parents)
-        else:
-            label.append(" = ", style="dim")
-            label.append_text(ReprHighlighter()(repr(value)))
-            tree.add(label)
+    if isinstance(data, Mapping):
+        return {
+            str(k): "***" if _SECRET.search(str(k)) else _display_value(v, parents)
+            for k, v in data.items()
+        }
+    if isinstance(data, Sequence) and not isinstance(data, (str, bytes)):
+        return [_display_value(item, parents) for item in data]
+    if data is None or type(data) in (str, int, float, bool):
+        return data
+    return str(data)
+
+
+def _branch(tree: Tree, data: Any) -> None:
+    import yaml
+
+    if isinstance(data, (dict, list)) and data:
+        block = yaml.safe_dump(data, allow_unicode=True, sort_keys=False, default_flow_style=False)
+        tree.add(Syntax(block, "yaml", background_color="default", word_wrap=True))
+    else:
+        tree.add(ReprHighlighter()(str(data)))
 
 
 def log_config(config: Mapping[str, Any] | Namespace | str | Path) -> None:
-    """Show a color-coded configuration tree or send plain text to the active INFO log.
+    """Show a CONFIG tree with a highlighted YAML block for each top-level group.
 
     Args:
         config: Mapping, argparse.Namespace, UTF-8 JSON/YAML file or directory of
@@ -165,20 +171,27 @@ def log_config(config: Mapping[str, Any] | Namespace | str | Path) -> None:
         None. Displays keys and values, masking common credential fields in the
         display only. Raises ValueError for unsupported files or empty directories.
     """
-    tree = Tree(Text("⚙ Configuration", style="bold bright_magenta"), guide_style="dim")
-    if isinstance(config, (Namespace, Mapping)):
-        _branch(tree, vars(config) if isinstance(config, Namespace) else config, set())
+    tree = Tree(Text("CONFIG", style="bold bright_magenta"), guide_style="dim")
+    if isinstance(config, Namespace):
+        config = vars(config)
+    if isinstance(config, Mapping):
+        data = _display_value(config, set())
     else:
         path = Path(config).resolve(strict=True)
         if path.is_dir():
-            files = list(_files(path, _CONFIG))
-        elif path.suffix.lower() in _CONFIG:
-            files = [path]
-        else:
+            for file in _files(path, _CONFIG):
+                label = Text(file.relative_to(path).as_posix(), "bold yellow")
+                _branch(tree.add(label), _display_value(_read(file), set()))
+            if not tree.children:
+                raise ValueError(f"No JSON or YAML files in {path}")
+            _report(tree)
+            return
+        if path.suffix.lower() not in _CONFIG:
             raise ValueError("Expected a JSON or YAML file")
-        if not files:
-            raise ValueError(f"No JSON or YAML files in {path}")
-        for file in files:
-            name = file.relative_to(path) if path.is_dir() else file.name
-            _branch(tree.add(Text(str(name), "bold yellow")), _read(file), set())
+        data = _display_value(_read(path), set())
+    if isinstance(data, dict) and data:
+        for key, value in data.items():
+            _branch(tree.add(Text(key, "bold cyan")), value)
+    else:
+        _branch(tree, data)
     _report(tree)

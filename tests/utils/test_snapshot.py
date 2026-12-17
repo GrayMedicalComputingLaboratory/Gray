@@ -60,7 +60,7 @@ def test_config_folder_and_redaction(tmp_path, caplog):
     (tmp_path / "skip.py").write_text("raise AssertionError")
     with caplog.at_level(logging.INFO, logger="grayai.snapshot"):
         log_config(tmp_path)
-    for expected in ["resnet.yaml", "train.json", "lr = 0.01", "depth = 50", "blocks", "***"]:
+    for expected in ["model/resnet.yaml", "train.json", "lr: 0.01", "depth: 50", "blocks", "***"]:
         assert expected in caplog.text
     assert "hidden" not in caplog.text and "skip.py" not in caplog.text
     assert "\x1b" not in caplog.text
@@ -80,8 +80,44 @@ def test_color_and_types(tmp_path, monkeypatch, capsys):
     raw = capsys.readouterr().out
     assert "\x1b[" in raw
     text = re.sub(r"\x1b\[[\d;]*m", "", raw)
-    assert "epochs = 3" in text and "amp = True" in text and "max_tokens = 8" in text
+    assert "CONFIG\n└── epochs\n    └── 3" in text
+    assert "CONFIG\n└── amp\n    └── True" in text
+    assert "├── max_tokens\n│   └── 8" in text
     assert "hidden" not in text and config["token"] == "hidden"
+
+
+def test_config_yaml_layout(tmp_path, caplog):
+    config = {
+        "data": {"batch_size": 128, "columns": {"fold": None}, "transforms": [{"p": 0.5}]},
+        "model": {"_target_": "timm.create_model", "pretrained": False},
+        "ckpt_path": None,
+        "tags": [],
+    }
+    path = tmp_path / "train.yaml"
+    path.write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
+    with caplog.at_level(logging.INFO, logger="grayai.snapshot"):
+        log_config(config)
+        log_config(path)
+    expected = """CONFIG
+├── data
+│   └── batch_size: 128
+│       columns:
+│         fold: null
+│       transforms:
+│       - p: 0.5
+│
+├── model
+│   └── _target_: timm.create_model
+│       pretrained: false
+│
+├── ckpt_path
+│   └── None
+└── tags
+    └── []"""
+    assert ["\n".join(line.rstrip() for line in msg.splitlines()) for msg in caplog.messages] == [
+        expected,
+        expected,
+    ]
 
 
 def test_config_rejects_bad_inputs(tmp_path):
