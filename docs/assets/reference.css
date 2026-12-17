@@ -2,10 +2,14 @@
 :root {
   --bg:#fff; --ink:#1c1c1c; --text:#414141; --muted:#686868; --line:#e3e3e3;
   --soft:#f6f6f6; --accent:#202020; --tint:#ebebeb; --shadow:#1616160d;
+  --keyword:#9e2451; --symbol:#6637b0; --string:#116443; --number:#075eaa;
+  --comment:#596574; --operator:#994112; --module:#096579;
   --header:68px; --side:236px; --mono:"Cascadia Code",Consolas,monospace;
   color-scheme:light; scroll-padding-top:calc(var(--header) + 22px);
 }
 :root[data-theme=dark] {
+  --keyword:#ff91ad; --symbol:#c9a7ff; --string:#91d7a2; --number:#8dc6ff;
+  --comment:#a3afbf; --operator:#ffb784; --module:#80dce5;
   --bg:#141414; --ink:#f4f4f4; --text:#dadada; --muted:#adadad; --line:#353535;
   --soft:#202020; --accent:#f2f2f2; --tint:#323232; --shadow:#0002; color-scheme:dark;
 }
@@ -32,8 +36,8 @@ header { position:sticky; top:0; z-index:10; background:var(--bg); border-bottom
 }
 .topbar { height:calc(var(--header) - 1px); padding:0 36px; gap:20px; justify-content:space-between }
 .brand { font-size:23px; letter-spacing:-1px; font-weight:750; color:var(--ink); flex:none }
-.brand img { height:36px; margin-right:9px; filter:grayscale(1) brightness(.32) }
-[data-theme=dark] .brand img { filter:brightness(1.7) }
+.brand img { height:40px; margin-right:10px; padding:4px 7px; background:#202328; border-radius:7px }
+.project-info { font-size:13px; color:var(--muted); margin:0 0 20px }
 .brand span { color:var(--muted); font-weight:500; margin-left:12px; padding-left:12px; border-left:1px solid var(--line); font-size:16px; letter-spacing:0; line-height:1.2 }
 .tools { gap:18px }
 .tools button,.github,#menu { align-items:center; justify-content:center }
@@ -112,9 +116,14 @@ pre,.method-head { position:relative; background:var(--soft); border-radius:10px
 .copy { position:absolute; top:9px; right:9px; padding:6px; color:var(--muted); border-radius:6px; display:grid }
 .copy:hover { background:var(--tint) }
 .copy .icon { width:16px; height:16px }
-.k,.kn,.kc,.ow,.nb { color:var(--accent); font-weight:650 }
-.s1,.s2,.mi,.mf { color:#585858 }
-[data-theme=dark] :is(.s1,.s2,.mi,.mf) { color:#c4c4c4 }
+code :is(.k,.kn,.kd,.kr,.ow) { color:var(--keyword); font-weight:600 }
+code :is(.nb,.nf,.nc,.fm,.bp,.nd,.nt),.signature .n:first-child,.method-head .n:first-child { color:var(--symbol) }
+code :is(.nn,.na,.nv,.vm),.import .n { color:var(--module) }
+code :is(.s,.s1,.s2,.sd,.sa,.sb,.si,.se,.sh,.sx) { color:var(--string) }
+code :is(.kc,.m,.mi,.mf,.mh,.mo,.mb) { color:var(--number) }
+code :is(.c,.c1,.cm,.ch,.cp) { color:var(--comment); font-style:italic }
+code .o { color:var(--operator) }
+.codehilite { margin:1em 0 }
 summary { color:var(--accent); font-size:14px; font-weight:600; width:fit-content }
 .methods { margin-top:14px }
 .method-head { display:flex; align-items:baseline; gap:12px; margin-top:12px; padding:10px 14px }
@@ -186,7 +195,7 @@ input { flex:1; min-width:0; font-size:16px; outline:0!important }
   .topbar,.tools { gap:6px }
   .topbar { padding:0 10px }
   .brand { font-size:19px }
-  .brand img { height:28px; margin-right:5px }
+  .brand img { height:30px; padding:3px 4px; margin-right:5px }
   .languages button { padding:3px 6px; font-size:12px }
   .languages { padding:2px }
   #search { padding:5px }

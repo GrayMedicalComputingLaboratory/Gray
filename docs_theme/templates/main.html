@@ -59,7 +59,7 @@
 <a class="skip" href="#main">{{ t('跳到正文','Skip to content') }}</a>
 <header><div class="topbar">
   <button id="menu" aria-expanded="false" aria-controls="sidebar">{{ icon('menu') }}<span class="sr">{{ t('目录','Navigation') }}</span></button>
-  <a class="brand" href="{{ root }}index.html"><img src="{{ root }}assets/gray-mark.png" alt="">GrayAI<span>Docs</span></a>
+  <a class="brand" href="{{ root }}index.html"><img src="{{ root }}assets/gray-logo-preview-dark.jpg" alt="GrayMedicalImagingLabtory">GrayAI<span>Docs</span></a>
   <button id="search">{{ icon('search') }}{{ t('搜索文档、模块或接口…','Search docs, modules or APIs…') }}<kbd>Ctrl K</kbd></button>
   <div class="tools">
     <div class="languages"><button data-lang="zh-CN" lang="zh">中文</button><button data-lang="en" lang="en">English</button></div>
@@ -87,9 +87,9 @@
     <section class="hero">
       {% include 'stack.html' %}
       <div class="intro">
-        <div class="version"><i></i>GrayAI v{{ version }}</div>
+        <div class="version"><i></i>GrayAI v{{ version }} · {{ t('框架仍在完善中','In active development') }}</div>
         <h1>GrayAI <em>API</em> {{ t('文档','Docs') }}</h1>
-        <p>{{ t('为 PyTorch 项目打造的独立组件，按需引入，自由组合。','Independent PyTorch components you can use on their own or combine.') }}</p>
+        <p>{{ t('GrayMedicalImagingLabtory 开发的 PyTorch 训练与推理框架。','A PyTorch training and inference framework developed by GrayMedicalImagingLabtory.') }}</p>
         <div class="actions">
           <a class="primary" href="getting_started/install/index.html">{{ t('快速开始','Get started') }}{{ icon('arrow') }}</a>
           <a href="user_guide/components/index.html">{{ icon('code') }}{{ t('组件示例','View recipes') }}</a>
@@ -116,6 +116,7 @@
       <div class="entries">
         <div class="row {{ domain }}"><i>{{ icon(module.icon) }}</i><h1>{{ domain }}</h1></div>
         <p class="lead">{{ t(*module.summary) }}</p>
+        <p class="project-info">{{ t('由 GrayMedicalImagingLabtory 开发 · 框架仍在完善中','Developed by GrayMedicalImagingLabtory · In active development') }}</p>
         <details class="jump"><summary>{{ t('本页目录','On this page') }} · {{ module.entries|length }}</summary>
           {% for item in module.entries.values() %}<a href="#{{ item.id }}">{{ item.name }}</a>{% endfor %}
         </details>

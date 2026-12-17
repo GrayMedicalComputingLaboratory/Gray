@@ -265,5 +265,9 @@ def on_page_context(context, page, config, nav):
     context["domain"] = Path(path).stem if path.startswith("api/") else None
     if path in GUIDES or path == "architecture/grayai-specification.md":
         content = read(HERE / "zh" / Path(path).name)
-        context["translated"] = markdown(content, extensions=["tables", "fenced_code", "attr_list"])
+        context["translated"] = markdown(
+            content,
+            extensions=["tables", "fenced_code", "attr_list", "codehilite"],
+            extension_configs={"codehilite": {"guess_lang": False}},
+        )
     return context

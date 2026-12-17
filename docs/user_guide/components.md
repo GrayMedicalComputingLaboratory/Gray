@@ -38,29 +38,57 @@ stop = EarlyStopping(mode="min", patience=1)
 assert [stop.step(x) for x in (0.4, 0.5, 0.6)] == [False, False, True]
 ```
 
-## Keep the best checkpoint
+## Track EMA after optimizer updates
 
-The writer controls the file format. `step` calls `model.state_dict` only for qualifying scores. Use a dedicated directory because saving a better result removes the displaced file. This example discards the temporary directory on exit.
+Create `ema = EMA(model, decay=0.999)` before training. Call `ema.step()` once after each successful `optimizer.step()`. Skip it during gradient accumulation and when mixed precision skips an update. Each step retains 99.9% of the previous average and adds 0.1% of the new weights. BatchNorm buffers are copied directly. EMA leaves the learning rate unchanged.
+
+Use `ema.finalize()` for validation or pass it to the saver for a weights-only export. For resumable training, pass the base model and `ema_model=ema` to `SaveCheckpoint.save` with `format="ckpt"`. Restore the model and optimizer separately, then call `ema.load_state_dict(state["ema_model"])` with the same decay. You can also include `swa_model=swa` in the same checkpoint.
+
+## Save weights and resume SWA
+
+Call `save()` once after validation. The default `strategy="best_last"` writes the best and latest files. Choose `strategy="all"` to keep each epoch as well, for example to average weights offline. Use a dedicated directory. Switching strategies leaves existing files intact.
+
+Use `format="pt"` for a model state dict or `"torchscript"` to export a scriptable model for inference. For training, use `"ckpt"` and pass the objects to preserve. In distributed training, save the unwrapped model on the main process only.
+
+Call `swa.step(epoch)` after the final optimizer update of each epoch. From epoch 1 it returns True and SWALR takes over. Pass `swa_model=swa` to save the complete callback state. This example selects the best checkpoint using the base model’s validation loss. Use persistent storage for real runs. For BatchNorm, call `swa.finalize(train_loader)` after training to refresh statistics.
 
 ```python
-from pathlib import Path
 from tempfile import TemporaryDirectory
-
+from pathlib import Path
 import torch
-from grayai.callbacks import ModelCheckpoint
-
-def write(path, state, *, step):
-    torch.save({"step": step, "model": state}, path)
+from grayai.callbacks import SWA, SaveCheckpoint
 
 model = torch.nn.Linear(8, 2)
-with TemporaryDirectory() as directory:
-    keep = ModelCheckpoint(Path(directory), mode="min", k=1, writer=write)
-    first = keep.step(0.42, 0, model.state_dict)
-    best = keep.step(0.35, 1, model.state_dict)
-    assert best.is_file() and not first.exists()
-```
+optimizer = torch.optim.SGD(model.parameters(), lr=0.1)
+scheduler = torch.optim.lr_scheduler.StepLR(optimizer, step_size=1, gamma=0.9)
+swa = SWA(model, optimizer, start_epoch=1, swa_lr=0.01)
 
-Use `OnExceptionCheckpoint(path, writer).capture(state, step=step)` as a context manager to attempt a save on failure. The original exception propagates. Inspect `save_error` for a writer failure.
+with TemporaryDirectory() as folder:
+    saver = SaveCheckpoint(folder, strategy="best_last", format="ckpt", mode="min")
+    for epoch in range(3):
+        optimizer.zero_grad()
+        loss = model(torch.ones(4, 8)).square().mean()
+        loss.backward()
+        optimizer.step()
+        if not swa.step(epoch):
+            scheduler.step()
+        with torch.no_grad():
+            score = model(torch.zeros(2, 8)).square().mean().item()
+        saver.save(
+            model, epoch=epoch, score=score,
+            optimizer=optimizer, scheduler=scheduler, swa_model=swa,
+        )
+
+    state = torch.load(Path(folder) / "last.ckpt", weights_only=True)
+    model.load_state_dict(state["model"])
+    scheduler.load_state_dict(state["scheduler"])
+    swa.load_state_dict(state["swa_model"])
+    optimizer.load_state_dict(state["optimizer"])
+    saver.load_state_dict(state)
+    next_epoch = state["epoch"] + 1
+    assert swa.swa_model.n_averaged.item() == 2
+    swa_model = swa.finalize()
+```
 
 ## Slice stacks and volumes
 

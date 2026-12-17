@@ -10,10 +10,12 @@ x = torch.ones(2)
 @pytest.mark.parametrize(
     "operation",
     [
-        lambda: c.ModelCheckpoint(".", k=0, writer=print),
-        lambda: c.ModelCheckpoint(".", writer=print).step(float("nan"), 1, dict),
-        lambda: c.ModelCheckpoint(".", writer=print).load_state_dict(
-            {"mode": "max", "k": 1, "kept": {}}
+        lambda: c.SaveCheckpoint(".", strategy="keep"),
+        lambda: c.SaveCheckpoint(".", format="unknown"),
+        lambda: c.SaveCheckpoint(".", mode="up"),
+        lambda: c.SaveCheckpoint(".").save(torch.nn.Identity(), epoch=1, score=float("nan")),
+        lambda: c.SaveCheckpoint(".").load_state_dict(
+            {"mode": "min", "best_score": 0.2, "best_epoch": 0}
         ),
         lambda: i.ModelEnsemble([]),
         lambda: i.blend([], space="logits"),

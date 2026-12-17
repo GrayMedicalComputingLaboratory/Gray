@@ -1,144 +1,161 @@
-"""GrayAI callbacks checkpoint utilities."""
+"""Save epoch weights, resumable checkpoints or scripted inference models."""
 
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from copy import deepcopy
 from pathlib import Path
-from typing import Any
+from shutil import copyfile
+from tempfile import TemporaryDirectory
+from typing import Any, Literal
+
+import torch
+from torch import nn
+
+from .ema import EMA
+from .swa import SWA
 
 
-class ModelCheckpoint:
-    """Keep the best k scores or latest k steps. Earlier steps win ties.
+class SaveCheckpoint:
+    """Save last and best after validation, optionally keeping each epoch.
 
     Args:
-        directory: Directory for checkpoint files named step-{step}.pt.
-        mode: Keep the lowest scores with min, the highest with max, or the latest steps with
-            last.
-        k: Maximum number of checkpoints to keep, at least one.
-        writer: Required function that writes state to the given path, called as
-            writer(path, state, step=step). Create the parent directory if needed.
+        directory: Dedicated output directory for one training run.
+        mode: Maximize the score by default. Use "min" for loss. Ties keep the earlier best.
+        format: pt for weights, ckpt for training state, torchscript for inference.
+        strategy: "best_last" keeps two files. "all" also keeps each epoch.
     """
 
     def __init__(
         self,
         directory: str | Path,
         *,
-        mode: str = "min",
-        k: int = 1,
-        writer: Callable,
-    ):
-        if mode not in {"min", "max", "last"} or k < 1:
-            raise ValueError("invalid policy")
+        mode: Literal["min", "max"] = "max",
+        format: Literal["pt", "ckpt", "torchscript"] = "pt",
+        strategy: Literal["best_last", "all"] = "best_last",
+    ) -> None:
+        if mode not in ("min", "max"):
+            raise ValueError("mode must be min or max")
+        if format not in ("pt", "ckpt", "torchscript"):
+            raise ValueError("format must be pt, ckpt or torchscript")
         self.directory = Path(directory)
-        self.mode, self.k, self.writer = mode, k, writer
-        self.reset()
+        self.mode = mode
+        self.format = format
+        if strategy not in ("best_last", "all"):
+            raise ValueError("strategy must be best_last or all")
+        self.strategy = strategy
+        self.best_score: float | None = None
+        self.best_epoch: int | None = None
 
-    def reset(self) -> None:
-        """Forget retained checkpoints.
+    def save(
+        self,
+        model: nn.Module,
+        *,
+        epoch: int,
+        score: float,
+        optimizer: torch.optim.Optimizer | None = None,
+        scheduler: Any = None,
+        swa_model: nn.Module | SWA | None = None,
+        ema_model: nn.Module | EMA | None = None,
+        scaler: Any = None,
+    ) -> dict[str, Path]:
+        """Save the current epoch and update best only on strict improvement.
+
+        Args:
+            model: Model whose score was measured. For ckpt use the training model.
+            epoch: Nonnegative epoch number.
+            score: Finite validation metric in the configured direction.
+            optimizer: Optional optimizer to include in a ckpt.
+            scheduler: Optional learning-rate or SWA scheduler to include in a ckpt.
+            swa_model: SWA callback or PyTorch AveragedModel to save in a ckpt.
+            ema_model: EMA callback to save decay and weights, or a PyTorch AveragedModel.
+            scaler: Optional gradient scaler to include in a ckpt.
 
         Returns:
-            None. Clears the in-memory scores and leaves saved files intact.
+            Paths written this call, keyed by last, best (if improved) and epoch (if enabled).
         """
-        self.kept: dict[int, float] = {}
+        if isinstance(epoch, bool) or not isinstance(epoch, int) or epoch < 0:
+            raise ValueError("epoch must be a nonnegative integer")
+        if isinstance(score, bool) or not math.isfinite(score):
+            raise ValueError("score must be finite")
+        score = float(score)
+        extra = {
+            "optimizer": optimizer,
+            "scheduler": scheduler,
+            "swa_model": swa_model,
+            "ema_model": ema_model,
+            "scaler": scaler,
+        }
+        if self.format != "ckpt" and any(obj is not None for obj in extra.values()):
+            raise ValueError("training state requires format='ckpt'")
+
+        improved = self.best_score is None or (
+            score < self.best_score if self.mode == "min" else score > self.best_score
+        )
+        paths = {"last": self.directory / f"last.{self.format}"}
+        if improved:
+            paths["best"] = self.directory / f"best.{self.format}"
+        if self.strategy == "all":
+            paths["epoch"] = self.directory / f"epoch-{epoch}.{self.format}"
+
+        # Serialize once. Stage all copies before replacing any complete file.
+        self.directory.mkdir(parents=True, exist_ok=True)
+        with TemporaryDirectory(dir=self.directory) as tmp:
+            source = Path(tmp) / paths["last"].name
+            if self.format == "torchscript":
+                scripted = torch.jit.script(deepcopy(model).eval())
+                torch.jit.save(scripted, str(source))
+            elif self.format == "pt":
+                torch.save(model.state_dict(), source)
+            else:
+                state = {
+                    "model": model.state_dict(),
+                    "epoch": epoch,
+                    "score": score,
+                    "mode": self.mode,
+                    "best_score": score if improved else self.best_score,
+                    "best_epoch": epoch if improved else self.best_epoch,
+                    **{k: obj.state_dict() for k, obj in extra.items() if obj is not None},
+                }
+                torch.save(state, source)
+            for key, path in paths.items():
+                if key != "last":
+                    copyfile(source, Path(tmp) / path.name)
+            for path in reversed(paths.values()):
+                (Path(tmp) / path.name).replace(path)
+        if improved:
+            self.best_score, self.best_epoch = score, epoch
+        return paths
 
     def state_dict(self) -> dict[str, Any]:
-        """Export the checkpoint policy and scores.
+        """Get the comparison state independently of the model weights.
 
         Returns:
-            A dictionary containing mode, k and a copy of the retained step-to-score mapping
-            kept.
+            A dictionary with mode, best_score and best_epoch.
         """
-        return {"mode": self.mode, "k": self.k, "kept": self.kept.copy()}
+        return {"mode": self.mode, "best_score": self.best_score, "best_epoch": self.best_epoch}
 
     def load_state_dict(self, state: dict[str, Any]) -> None:
-        """Restore scores for the same retention policy.
+        """Restore the best score before resuming in the same run directory.
 
         Args:
-            state: State returned by state_dict() from an instance with matching settings.
+            state: Dictionary loaded from last.ckpt with the same comparison mode.
 
         Returns:
-            None. Replaces the retained scores without loading any model weights.
+            None. Restores best_score and best_epoch only. Load model and optimizer separately.
         """
-        kept = state["kept"]
+        score, epoch = state.get("best_score"), state.get("best_epoch")
+        if state == {"mode": self.mode, "best_score": None, "best_epoch": None}:
+            self.best_score = self.best_epoch = None
+            return
         if (
-            (state["mode"], state["k"]) != (self.mode, self.k)
-            or len(kept) > self.k
-            or any(not isinstance(i, int) or i < 0 or not math.isfinite(v) for i, v in kept.items())
+            state.get("mode") != self.mode
+            or not isinstance(score, (float, int))
+            or isinstance(score, bool)
+            or not math.isfinite(score)
+            or not isinstance(epoch, int)
+            or isinstance(epoch, bool)
+            or epoch < 0
         ):
-            raise ValueError("bad checkpoint policy")
-        self.kept = kept.copy()
-
-    def step(self, value: float, step: int, state: Callable[[], dict[str, Any]]) -> Path | None:
-        """Save a qualifying checkpoint.
-
-        Args:
-            value: Finite metric value from the current validation check.
-            step: Nonnegative training step distinct from the retained steps.
-            state: Zero-argument function returning the training state dictionary only when a
-                save is needed.
-
-        Returns:
-            The saved Path if retained, otherwise None. A successful save removes files displaced
-            from the retained set.
-        """
-        if step < 0 or step in self.kept or not math.isfinite(value):
-            raise ValueError("invalid step or score")
-        scores = {**self.kept, step: value}
-
-        def order(i: int) -> tuple[float, int]:
-            return (
-                -i if self.mode == "last" else scores[i] if self.mode == "min" else -scores[i],
-                i,
-            )
-
-        keep = sorted(scores, key=order)[: self.k]
-        if step not in keep:
-            return None
-        path = self.directory / f"step-{step}.pt"
-        if path.exists():
-            raise FileExistsError(path)
-        self.writer(path, state(), step=step)
-        self.kept = {i: scores[i] for i in keep}
-        for old in scores.keys() - self.kept.keys():
-            (self.directory / f"step-{old}.pt").unlink(missing_ok=True)
-        return path
-
-
-class OnExceptionCheckpoint:
-    """Attempt a recovery save on exceptions inside capture. Inspect save_error for writer failures.
-    The original exception propagates.
-
-    Args:
-        path: Checkpoint file to write if an exception occurs.
-        writer: Required function that writes state to the given path, called as
-            writer(path, state, step=step). Create the parent directory if needed.
-    """
-
-    def __init__(self, path: str | Path, writer: Callable):
-        self.path, self.writer = path, writer
-        self.save_error: Exception | None = None
-
-    @contextmanager
-    def capture(self, state: Callable[[], dict[str, Any]], *, step: int) -> Iterator[None]:
-        """Protect a block with exception checkpointing.
-
-        Args:
-            state: Zero-argument function returning the training state dictionary only when a
-                save is needed.
-            step: Training step to store with the exception checkpoint.
-
-        Yields:
-            None. On failure, attempts to save state and re-raises the original exception. A
-            writer failure is recorded in save_error.
-        """
-        self.save_error = None
-        try:
-            yield
-        except Exception:
-            try:
-                self.writer(self.path, state(), step=step)
-            except Exception as exc:
-                self.save_error = exc
-            raise
+            raise ValueError("invalid best score, epoch or mode")
+        self.best_score, self.best_epoch = float(score), epoch

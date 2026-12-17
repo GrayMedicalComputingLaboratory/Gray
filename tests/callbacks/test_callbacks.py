@@ -36,35 +36,6 @@ def test_stop():
             cb.load_state_dict({**cb.state_dict(), k: v})
 
 
-def test_checkpoint(tmp_path):
-    def write(path, state, *, step):
-        path.write_text(str(step))
-
-    cb = c.ModelCheckpoint(tmp_path, writer=write)
-    old = cb.step(2, 0, dict)
-    assert cb.step(3, 1, dict) is None
-    with pytest.raises(OSError):
-        cb.step(1, 2, Mock(side_effect=OSError()))
-    assert old.exists()
-    cb.load_state_dict(cb.state_dict())
-    assert cb.step(1, 2, dict).read_text() == "2"
-    assert not old.exists()
-    backup = c.OnExceptionCheckpoint(tmp_path / "oops.pt", Mock(side_effect=OSError()))
-    with pytest.raises(RuntimeError, match="original"), backup.capture(dict, step=3):
-        raise RuntimeError("original")
-    assert isinstance(backup.save_error, OSError)
-
-
-def test_exception_save(tmp_path):
-    writer = Mock()
-    path = tmp_path / "interrupted.pt"
-    backup = c.OnExceptionCheckpoint(path, writer)
-    with pytest.raises(RuntimeError, match="interrupted"), backup.capture(dict, step=4):
-        raise RuntimeError("interrupted")
-    writer.assert_called_once_with(path, {}, step=4)
-    assert backup.save_error is None
-
-
 def test_timer_and_profiler():
     t = c.Timer(iter([1.0, 2.0]).__next__)
     with pytest.raises(RuntimeError):

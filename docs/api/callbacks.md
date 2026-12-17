@@ -1,5 +1,59 @@
 # grayai.callbacks
 
+::: grayai.callbacks.EMA
+    options:
+      show_root_heading: true
+      show_source: false
+      inherited_members: false
+      members: false
+
+```python
+import torch
+from grayai.callbacks import EMA
+
+model = torch.nn.Linear(8, 2)
+optimizer = torch.optim.SGD(model.parameters(), lr=0.1)
+ema = EMA(model, decay=0.999)
+
+for _ in range(3):
+    optimizer.zero_grad()
+    loss = model(torch.ones(4, 8)).square().mean()
+    loss.backward()
+    optimizer.step()
+    ema.step()
+
+ema_model = ema.finalize()
+with torch.inference_mode():
+    predictions = ema_model(torch.ones(4, 8))
+assert predictions.shape == (4, 2)
+```
+
+::: grayai.callbacks.SWA
+    options:
+      show_root_heading: true
+      show_source: false
+      inherited_members: false
+      members: false
+
+```python
+import torch
+from grayai.callbacks import SWA
+
+model = torch.nn.Linear(8, 2)
+optimizer = torch.optim.SGD(model.parameters(), lr=0.1)
+swa = SWA(model, optimizer, start_epoch=2, swa_lr=0.01)
+
+for epoch in range(1, 5):
+    optimizer.zero_grad()
+    loss = model(torch.ones(4, 8)).square().mean()
+    loss.backward()
+    optimizer.step()
+    swa.step(epoch)
+
+swa_model = swa.finalize()
+assert not swa_model.training
+```
+
 ::: grayai.callbacks.CSVLogger
     options:
       show_root_heading: true
@@ -33,57 +87,6 @@ for epoch, loss in enumerate([0.40, 0.32, 0.35, 0.37], start=1):
     if stop.step(loss):
         print(epoch)  # 4
         break
-```
-
-::: grayai.callbacks.ModelCheckpoint
-    options:
-      show_root_heading: true
-      show_source: false
-      inherited_members: false
-      members: false
-
-```python
-from tempfile import TemporaryDirectory
-import torch
-from grayai.callbacks import ModelCheckpoint
-
-def save(path, state, *, step):
-    torch.save({"step": step, "model": state}, path)
-
-model = torch.nn.Linear(8, 2)
-with TemporaryDirectory() as folder:
-    keep = ModelCheckpoint(folder, mode="min", k=1, writer=save)
-    first = keep.step(0.42, 0, model.state_dict)
-    best = keep.step(0.31, 1, model.state_dict)
-    assert best.is_file() and not first.exists()
-    print(best.name)  # step-1.pt
-```
-
-::: grayai.callbacks.OnExceptionCheckpoint
-    options:
-      show_root_heading: true
-      show_source: false
-      inherited_members: false
-      members: false
-
-```python
-from pathlib import Path
-from tempfile import TemporaryDirectory
-import torch
-from grayai.callbacks import OnExceptionCheckpoint
-
-def save(path, state, *, step):
-    torch.save({"step": step, "model": state}, path)
-
-model = torch.nn.Linear(8, 2)
-with TemporaryDirectory() as folder:
-    path = Path(folder) / "interrupted.pt"
-    backup = OnExceptionCheckpoint(path, writer=save)
-    try:
-        with backup.capture(model.state_dict, step=12):
-            raise RuntimeError("Demo interruption")
-    except RuntimeError as error:
-        print(error, path.is_file())  # Demo interruption True
 ```
 
 ::: grayai.callbacks.Profiler
@@ -145,6 +148,26 @@ from grayai.callbacks import RichModelSummary
 
 model = nn.Sequential(nn.Linear(8, 4), nn.ReLU(), nn.Linear(4, 2))
 RichModelSummary(max_depth=1).show(model)  # 36 + 10 = 46
+```
+
+::: grayai.callbacks.SaveCheckpoint
+    options:
+      show_root_heading: true
+      show_source: false
+      inherited_members: false
+      members: false
+
+```python
+from tempfile import TemporaryDirectory
+import torch
+from grayai.callbacks import SaveCheckpoint
+
+model = torch.nn.Linear(8, 2)
+with TemporaryDirectory() as folder:
+    saver = SaveCheckpoint(folder, strategy="best_last", format="pt")
+    saver.save(model, epoch=1, score=0.31)
+    paths = saver.save(model, epoch=2, score=0.42)
+    print(saver.best_epoch, paths["last"].name)  # 2 last.pt
 ```
 
 ::: grayai.callbacks.SwanLabLogger

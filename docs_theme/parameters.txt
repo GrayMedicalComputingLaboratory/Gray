@@ -1,16 +1,31 @@
 EarlyStopping.patience|允许连续无改善的次数。设为 0 时，首次无改善即触发停止。|Number of consecutive checks without improvement to tolerate. Zero stops on the first miss.
 EarlyStopping.mode|损失等越小越好的指标用 min，准确率等越大越好的指标用 max。|Use min for lower-is-better metrics such as loss, or max for higher-is-better metrics such as accuracy.
 EarlyStopping.min_delta|指标改善幅度必须严格超过此非负阈值才会重置计数。|Improvement must exceed this nonnegative absolute threshold to reset the counter.
-EarlyStopping.step.value ModelCheckpoint.step.value|本次验证的指标值，必须为有限数。|Finite metric value from the current validation check.
-EarlyStopping.load_state_dict.state ModelCheckpoint.load_state_dict.state|由相同配置的实例通过 state_dict() 导出的状态。|State returned by state_dict() from an instance with matching settings.
-ModelCheckpoint.directory|保存 step-{步数}.pt 文件的目录。|Directory for checkpoint files named step-{step}.pt.
-ModelCheckpoint.mode|min 保留最低分，max 保留最高分，last 按步数保留最新记录。|Keep the lowest scores with min, the highest with max, or the latest steps with last.
-ModelCheckpoint.k|最多保留的检查点数量，至少为 1。|Maximum number of checkpoints to keep, at least one.
-ModelCheckpoint.writer OnExceptionCheckpoint.writer|必填保存函数，按 writer(path, state, step=step) 调用，需确保父目录存在。|Required function called as writer(path, state, step=step). Ensure the parent directory exists.
-ModelCheckpoint.step.step|非负训练步编号，不能与已保留的检查点重复。|Nonnegative training step distinct from the retained steps.
-ModelCheckpoint.step.state OnExceptionCheckpoint.capture.state|无参函数，仅在需要保存时调用，返回训练状态字典。|Zero-argument function returning the training state dictionary only when a save is needed.
-OnExceptionCheckpoint.path|发生异常时写入的检查点文件路径。|Checkpoint file to write if an exception occurs.
-OnExceptionCheckpoint.capture.step|随异常检查点一起保存的训练步编号。|Training step to store with the exception checkpoint.
+EarlyStopping.step.value SaveCheckpoint.save.score|本次验证的指标值，必须为有限数。|Finite metric value from the current validation check.
+EarlyStopping.load_state_dict.state|由相同配置的实例通过 state_dict() 导出的状态。|State returned by state_dict() from an instance with matching settings.
+SaveCheckpoint.directory|本次训练独立使用的输出目录。|Dedicated output directory for this training run.
+SaveCheckpoint.mode|默认 max 保留最高分。监控损失时用 min 保留最低值。平分时保留先前的最佳模型。|The default max keeps the highest score. Use min for the lowest loss. Ties keep the earlier best.
+SaveCheckpoint.strategy|best_last 仅写入 best 和 last。all 还会保留每轮的 epoch-{epoch} 文件。|best_last writes only best and last. all also keeps an epoch-{epoch} file for each epoch.
+SaveCheckpoint.format|pt 保存模型权重，ckpt 保存训练状态，torchscript 导出可脚本化模型的推理副本。|pt saves a state dict, ckpt saves training state and torchscript exports a scriptable model in evaluation mode.
+SaveCheckpoint.save.model|当前模型。保存 ckpt 时传入基础训练模型。|Current model. Pass the base training model for ckpt.
+SaveCheckpoint.save.epoch|非负轮次编号，用于命名和记录。|Nonnegative epoch number for filenames and metadata.
+SaveCheckpoint.save.optimizer|可选优化器，仅用于 ckpt。|Optional optimizer for ckpt only.
+SaveCheckpoint.save.scheduler|可选学习率调度器，例如 SWALR，仅用于 ckpt。|Optional learning rate scheduler such as SWALR for ckpt only.
+SaveCheckpoint.save.swa_model|仅用于 ckpt。传入 SWA 回调可一并保存调度状态，也支持原生 AveragedModel。|Pass an SWA callback to include its schedule or a native AveragedModel for weights and count only. Requires ckpt.
+SaveCheckpoint.save.ema_model|仅用于 ckpt。传入 EMA 实例保存衰减系数与平均模型，也可传入原生 AveragedModel 仅保存模型状态。|Pass an EMA instance to include decay and averaged weights or a native AveragedModel for model state only. Requires ckpt.
+EMA.model SWA.model|已移至训练设备的模型。DDP 下传入 model.module。|Training model on its final device. Use model.module with DDP.
+EMA.decay|每步保留的历史权重比例，范围为 [0, 1)。默认 0.999，即当前权重占 0.1%。|Fraction of the previous average retained per update in [0, 1). The default 0.999 assigns 0.1% to current weights.
+EMA.load_state_dict.state|相同衰减系数下 EMA.state_dict() 的结果或检查点的 ema_model 字段。|EMA.state_dict() or the ema_model checkpoint entry with the same decay.
+SWA.optimizer|训练循环使用的优化器。|Optimizer used in the training loop.
+SWA.start_epoch|首次参与平均的轮次，含该轮。与 step 的轮次编号保持一致。|First epoch to average, inclusive. Use the same numbering as step.
+SWA.swa_lr|SWA 阶段的目标学习率，须为正的有限数。|Positive finite target learning rate for SWA.
+SWA.anneal_epochs|余弦退火轮数，设为 0 或 1 时首次更新即达到目标学习率。|Cosine annealing duration. Zero or one reaches the target on the first update.
+SWA.step.epoch|非负且严格递增的轮次编号。每轮最后一次优化器更新后调用。|Strictly increasing nonnegative epoch index. Call after the final optimizer update of the epoch.
+SWA.finalize.train_loader|刷新 BatchNorm 统计量的训练数据。元组或列表取首项。没有需刷新统计量的层时可省略。|Training batches for tracked BatchNorm. Tuple or list batches use the first element. Optional without tracked BatchNorm.
+SWA.finalize.device|校准输入的目标设备，默认与平均模型相同。|Device for calibration inputs. Defaults to the averaged model's device.
+SWA.load_state_dict.state|相同配置下的 SWA.state_dict() 结果，或检查点中的 swa_model 字段。|SWA.state_dict() from the same configuration, including the swa_model field saved by SaveCheckpoint.
+SaveCheckpoint.save.scaler|可选混合精度梯度缩放器，仅用于 ckpt。|Optional gradient scaler for ckpt only.
+SaveCheckpoint.load_state_dict.state|相同 mode 下的 state_dict() 结果或加载的 last.ckpt 字典。|A state_dict() result or loaded last.ckpt dictionary with the same mode.
 CSVLogger.path|记录步数和指标的 CSV 文件路径。|CSV file for training steps and metrics.
 CSVLogger.log.step SwanLabLogger.log.step TensorBoardLogger.log.step WandBLogger.log.step|本组指标对应的全局步数，用于对齐日志。|Global step used to align this set of metrics across logs.
 CSVLogger.log.values SwanLabLogger.log.values TensorBoardLogger.log.values WandBLogger.log.values|指标名到标量值的映射，例如 {'loss': 0.21}。|Scalar values keyed by metric name, for example {'loss': 0.21}.

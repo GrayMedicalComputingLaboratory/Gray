@@ -1,12 +1,14 @@
-# GrayAI
+# <img src="https://graymedicalcomputinglaboratory.github.io/Gray/assets/gray-logo-preview-dark.jpg" alt="GrayMedicalImagingLabtory" width="100"> GrayAI
 
 [API reference](https://graymedicalcomputinglaboratory.github.io/Gray/)
 
-GrayAI provides training logs, seeding, early stopping and inference tools for PyTorch. It requires Python 3.10+ and PyTorch 2.6+.
+GrayAI is a PyTorch training and inference framework developed by **GrayMedicalImagingLabtory**. **The framework is under active development.** You can use its components independently in your existing training loop.
+
+Requires Python 3.10+ and PyTorch 2.6+.
 
 | Module | Use it for |
 | --- | --- |
-| `grayai.callbacks` | Seeding, early stopping, checkpoint retention, logs and timing |
+| `grayai.callbacks` | Seeding, EMA and SWA weight averaging, early stopping, checkpoints, logging and timing |
 | `grayai.inference` | Batch and streaming prediction, 2D / 2.5D / 3D TTA, blending and voting |
 | `grayai.utils` | Load settings from `.env` with `activate_env()` |
 
@@ -33,4 +35,8 @@ mask = tta(torch.sigmoid, image, mode="2d", space="probabilities")
 assert mask.shape == image.shape
 ```
 
-Supply a `writer(path, state, step=...)` function for `ModelCheckpoint` and `OnExceptionCheckpoint`.
+## Weight averaging and checkpoints
+
+Call `ema.step()` after each successful optimizer update and `swa.step(epoch)` at the end of each epoch. You can use either independently. To resume training, use `format="ckpt"` and pass the training model to `save()` along with `ema_model=ema`, `swa_model=swa`, or both.
+
+`SaveCheckpoint` keeps `best.pt` and `last.pt` by default. Choose `strategy="all"` to also keep each epoch.

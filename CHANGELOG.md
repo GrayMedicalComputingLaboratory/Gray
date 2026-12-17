@@ -2,6 +2,13 @@
 
 <!-- towncrier release notes start -->
 
+## 0.7.0
+
+- **Breaking change** — Replace `ModelCheckpoint` and `OnExceptionCheckpoint` with `SaveCheckpoint`. Call `save(model, epoch=epoch, score=score)` after validation. The default maximizes the score and keeps `best.pt` and `last.pt`. Use `mode="min"` for loss or `strategy="all"` to also keep each epoch. Handle exception saves in your training loop.
+- Add independent `EMA` and `SWA` callbacks. Update EMA after successful optimizer steps and SWA at epoch boundaries. Call `finalize()` to get an inference model.
+- Use `format="ckpt"` to save training state, including optional EMA and SWA state, or `format="torchscript"` to export a scriptable model.
+- Update the bilingual API reference with runnable examples, syntax highlighting and links to source code. Add the Gray logo and development status to the documentation and README.
+
 ## 0.6.0
 
 - **Breaking change** — `grayai.utils` now exports only `activate_env`. The previous `Stopwatch`, `format_bytes`, `get_logger`, `optional`, `system_info` and `version_at_least` exports have been removed.
