@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "grayai"
-version = "0.7.0"
-description = "Independent PyTorch engineering utilities"
+version = "0.8.0"
+description = "PyTorch training, inference, DICOM and whole-slide imaging utilities"
 requires-python = ">=3.10"
 dependencies = ["torch>=2.6", "python-dotenv>=1.0"]
 readme = "README.grayai.md"

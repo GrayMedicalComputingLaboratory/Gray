@@ -2,6 +2,14 @@
 
 <!-- towncrier release notes start -->
 
+## 0.8.0
+
+- **Breaking change** — Remove `grayai.callbacks.Profiler`. Manage profiling directly in the training loop.
+- Add eight DICOM utilities for windowing, HU conversion, resampling, NIfTI export, spacing, grayscale display, slicing and partial metadata redaction. Review pixels and remaining metadata before sharing.
+- Add five WSI utilities for thumbnails, physical resolution, patch coordinates, streaming patch extraction and CLAM-style attention heatmaps. Overlapping scores are averaged. Gaussian smoothing is enabled by default and can be disabled with `blur=False`.
+- Install both optional imaging modules with `pip install "grayai[dicom,wsi]"`, or select just one extra. The base installation stays lightweight.
+- Update the bilingual API reference with runnable examples, parameter descriptions and source links.
+
 ## 0.7.0
 
 - **Breaking change** — Replace `ModelCheckpoint` and `OnExceptionCheckpoint` with `SaveCheckpoint`. Call `save(model, epoch=epoch, score=score)` after validation. The default maximizes the score and keeps `best.pt` and `last.pt`. Use `mode="min"` for loss or `strategy="all"` to also keep each epoch. Handle exception saves in your training loop.
