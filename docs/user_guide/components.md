@@ -46,11 +46,11 @@ Use `ema.finalize()` for validation or pass it to the saver for a weights-only e
 
 ## Save weights and resume SWA
 
-Call `save()` once after validation. The default `strategy="best_last"` writes the best and latest files. Choose `strategy="all"` to keep each epoch as well, for example to average weights offline. Use a dedicated directory. Switching strategies leaves existing files intact.
+Call `save()` once after validation. The default `strategy="best_last"` writes the best and latest files. Choose `strategy="all"` to keep each epoch as well. Use a dedicated directory. Switching strategies leaves existing files intact.
 
-Use `format="pt"` for a model state dict or `"torchscript"` to export a scriptable model for inference. For training, use `"ckpt"` and pass the objects to preserve. In distributed training, save the unwrapped model on the main process only.
+Use `format="pt"` for a model state dict or `"torchscript"` to export a scriptable model for inference. For training, use `"ckpt"` and pass the objects to preserve.
 
-Call `swa.step(epoch)` after the final optimizer update of each epoch. From epoch 1 it returns True and SWALR takes over. Pass `swa_model=swa` to save the complete callback state. This example selects the best checkpoint using the base model’s validation loss. Use persistent storage for real runs. For BatchNorm, call `swa.finalize(train_loader)` after training to refresh statistics.
+Call `swa.step(epoch)` after the final optimizer update of each epoch. In this example, SWALR takes over when step returns True at start_epoch=1. Pass `swa_model=swa` to save the complete callback state. This example selects the best checkpoint using the base model’s validation loss. Use persistent storage for real runs. For BatchNorm, call `swa.finalize(train_loader)` after training to refresh statistics.
 
 ```python
 from tempfile import TemporaryDirectory

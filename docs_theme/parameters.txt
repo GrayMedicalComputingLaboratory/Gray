@@ -13,7 +13,7 @@ SaveCheckpoint.save.optimizer|可选优化器，仅用于 ckpt。|Optional optim
 SaveCheckpoint.save.scheduler|可选学习率调度器，例如 SWALR，仅用于 ckpt。|Optional learning rate scheduler such as SWALR for ckpt only.
 SaveCheckpoint.save.swa_model|仅用于 ckpt。传入 SWA 回调可一并保存调度状态，也支持原生 AveragedModel。|Pass an SWA callback to include its schedule or a native AveragedModel for weights and count only. Requires ckpt.
 SaveCheckpoint.save.ema_model|仅用于 ckpt。传入 EMA 实例保存衰减系数与平均模型，也可传入原生 AveragedModel 仅保存模型状态。|Pass an EMA instance to include decay and averaged weights or a native AveragedModel for model state only. Requires ckpt.
-EMA.model SWA.model|已移至训练设备的模型。DDP 下传入 model.module。|Training model on its final device. Use model.module with DDP.
+EMA.model SWA.model|已移至训练设备的模型。|Training model on its final device.
 EMA.decay|每步保留的历史权重比例，范围为 [0, 1)。默认 0.999，即当前权重占 0.1%。|Fraction of the previous average retained per update in [0, 1). The default 0.999 assigns 0.1% to current weights.
 EMA.load_state_dict.state|相同衰减系数下 EMA.state_dict() 的结果或检查点的 ema_model 字段。|EMA.state_dict() or the ema_model checkpoint entry with the same decay.
 SWA.optimizer|训练循环使用的优化器。|Optimizer used in the training loop.
@@ -80,7 +80,7 @@ vote.labels|形状为 [模型数, 样本数, …] 的非负 int64 类别索引�
 seed_everything.seed|用于初始化 Python、PyTorch 和返回的生成器的整数，范围为 −2⁶³ 到 2⁶⁴−1。|Integer from −2⁶³ to 2⁶⁴−1 used for Python, PyTorch and the returned generator.
 seed_everything.numpy|None 自动检测 NumPy，True 要求已安装，False 不改变 NumPy 状态。仅设置全局 np.random，种子取模 2³²。|None detects NumPy, True requires it and False leaves its state untouched. Only global np.random is seeded, using the seed modulo 2³².
 seed_everything.deterministic|None 保持当前设置。True 启用进程级确定性算法，关闭 cuDNN 基准测试，遇到不支持的算子可能报错。False 关闭确定性要求，保留当前基准测试设置。|None preserves existing settings. True requires deterministic algorithms process-wide and disables cuDNN benchmarking. Unsupported operations may raise. False clears the requirement without changing benchmarking.
-seed_everything.rank_offset|默认 False。设为 True 且 PyTorch 进程组已初始化时，使用（基础种子 + 全局 rank）对 2⁶⁴ 取模。未初始化时使用原种子。DistributedSampler 应始终传入所有进程共享的基础种子。|Defaults to False. When True with an initialized PyTorch process group, use (seed + global rank) modulo 2⁶⁴. Otherwise keep the original seed. Give DistributedSampler the shared base seed.
+seed_everything.rank_offset|默认 False。设为 True 且 PyTorch 进程组已初始化时，使用（基础种子 + 全局 rank）对 2⁶⁴ 取模。未初始化时使用原种子。|Defaults to False. When True with an initialized PyTorch process group, use (seed + global rank) modulo 2⁶⁴. Otherwise keep the original seed.
 seed_worker.worker_id|由 DataLoader 传入的工作进程编号。实际种子取自 torch.initial_seed()。|Worker index supplied by DataLoader. The seed itself comes from torch.initial_seed().
 activate_env.path|UTF-8 配置文件，默认读取当前工作目录下的 .env。|UTF-8 file. Defaults to .env in the current working directory.
 activate_env.keys|指定单个变量名或多个变量名。默认读取全部赋值。|One variable name or an iterable of names. None selects all assignments.

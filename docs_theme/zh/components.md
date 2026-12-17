@@ -46,11 +46,11 @@ assert [stop.step(x) for x in (0.4, 0.5, 0.6)] == [False, False, True]
 
 ## 保存权重与恢复 SWA
 
-每次验证后调用一次 `save()`。默认 `strategy="best_last"` 只写最佳和最新两份，`strategy="all"` 还会保留每轮快照，方便训练后离线平均。使用独立目录，切换策略不会清理旧文件。
+每次验证后调用一次 `save()`。默认 `strategy="best_last"` 只写最佳和最新两份，`strategy="all"` 还会保留每轮快照。使用独立目录，切换策略不会清理旧文件。
 
-`format="pt"` 保存模型的 state_dict，`"torchscript"` 导出可脚本化模型的推理副本。恢复训练时用 `"ckpt"`，显式传入需要保存的对象。分布式训练中由主进程写入，传入解包后的模型。
+`format="pt"` 保存模型的 state_dict，`"torchscript"` 导出可脚本化模型的推理副本。恢复训练时用 `"ckpt"`，显式传入需要保存的对象。
 
-每轮最后一次优化器更新后调用 `swa.step(epoch)`。它从第 1 轮开始平均权重，返回 True 时由 SWALR 接管学习率。传入 `swa_model=swa` 可保存完整回调状态。示例用原模型的验证损失选择最佳检查点。实际训练请使用持久目录。若有 BatchNorm，训练结束后调用 `swa.finalize(train_loader)` 刷新统计量。
+每轮最后一次优化器更新后调用 `swa.step(epoch)`。本例设置了 `start_epoch=1`，从该轮开始平均权重，返回 True 时由 SWALR 接管学习率。传入 `swa_model=swa` 可保存完整回调状态。示例用原模型的验证损失选择最佳检查点。实际训练请使用持久目录。若有 BatchNorm，训练结束后调用 `swa.finalize(train_loader)` 刷新统计量。
 
 ```python
 from tempfile import TemporaryDirectory

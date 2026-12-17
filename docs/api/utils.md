@@ -13,5 +13,5 @@ import os
 from grayai.utils import activate_env
 
 loaded = activate_env()
-print(loaded, os.getenv("PROJECT_NAME"))  # 1 grayai-demo
+print(loaded, os.getenv("PROJECT_NAME"))
 ```
