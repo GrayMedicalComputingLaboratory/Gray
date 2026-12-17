@@ -33,7 +33,7 @@
 {% set source = page.file.src_uri %}
 {% set home = source == 'index.md' %}
 {% set module = modules.get(domain) %}
-{% set title = [domain, domain] if module else guides.get(source, ['API 文档','API Documentation'] if home else ['架构说明','Architecture']) %}
+{% set title = [domain, domain] if module else guides.get(source, ['API 文档','API Documentation']) %}
 <!doctype html>
 <html lang="zh-CN">
 <head>
@@ -59,7 +59,7 @@
 <a class="skip" href="#main">{{ t('跳到正文','Skip to content') }}</a>
 <header><div class="topbar">
   <button id="menu" aria-expanded="false" aria-controls="sidebar">{{ icon('menu') }}<span class="sr">{{ t('目录','Navigation') }}</span></button>
-  <a class="brand" href="{{ root }}index.html"><img src="{{ root }}assets/gray-logo-preview-dark.jpg" alt="GrayMedicalImagingLabtory">GrayAI<span>Docs</span></a>
+  <a class="brand" href="{{ root }}index.html"><img src="{{ root }}assets/gray-wordmark-gradient.png" width="2105" height="1356" alt="GrayMedicalImagingLabtory">GrayAI<span>Docs</span></a>
   <button id="search">{{ icon('search') }}{{ t('搜索文档、模块或接口…','Search docs, modules or APIs…') }}<kbd>Ctrl K</kbd></button>
   <div class="tools">
     <div class="languages"><button data-lang="zh-CN" lang="zh">中文</button><button data-lang="en" lang="en">English</button></div>
@@ -73,14 +73,12 @@
     <div class="label">{{ t('指南','Guides') }}</div>
     <a href="{{ root }}index.html" {% if home %}aria-current="page"{% endif %}>{{ icon('grid') }}{{ t('文档概览','Overview') }}</a>
     {% for path, pair in guides.items() %}
-    <a href="{{ root }}{{ path[:-3] }}/index.html" {% if path==source %}aria-current="page"{% endif %}>{{ icon('rocket' if loop.first else 'code') }}{{ t(*pair) }}</a>
+    <a href="{{ root }}{{ path[:-3] }}/index.html" {% if path==source %}aria-current="page"{% endif %}>{{ icon('rocket') }}{{ t(*pair) }}</a>
     {% endfor %}
     <div class="label">{{ t('API 参考','API reference') }}</div>
     {% for key, m in modules.items() %}
     <a href="{{ root }}api/{{ key }}/index.html" {% if domain==key %}aria-current="page"{% endif %}>{{ icon(m.icon) }}{{ key }}<small>{{ m.entries|length }}</small></a>
     {% endfor %}
-    <div class="label">{{ t('项目','Project') }}</div>
-    <a href="{{ root }}architecture/grayai-specification/index.html" {% if source.startswith('architecture') %}aria-current="page"{% endif %}>{{ icon('book') }}{{ t('架构说明','Architecture') }}</a>
   </nav>
   <main id="main">
     {% if home %}
@@ -92,7 +90,6 @@
         <p>{{ t('GrayMedicalImagingLabtory 开发的 PyTorch 训练与推理框架。','A PyTorch training and inference framework developed by GrayMedicalImagingLabtory.') }}</p>
         <div class="actions">
           <a class="primary" href="getting_started/install/index.html">{{ t('快速开始','Get started') }}{{ icon('arrow') }}</a>
-          <a href="user_guide/components/index.html">{{ icon('code') }}{{ t('组件示例','View recipes') }}</a>
         </div>
       </div>
     </section>

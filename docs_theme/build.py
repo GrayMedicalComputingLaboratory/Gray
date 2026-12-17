@@ -18,7 +18,6 @@ SOURCE = ROOT / "src" / "grayai"
 REPO = "https://github.com/GrayMedicalComputingLaboratory/Gray"
 GUIDES = {
     "getting_started/install.md": ("快速开始", "Getting started"),
-    "user_guide/components.md": ("组件示例", "Component recipes"),
 }
 
 
@@ -263,7 +262,7 @@ def on_page_context(context, page, config, nav):
     path = page.file.src_uri
     context["root"] = "../" * page.file.dest_uri.count("/")
     context["domain"] = Path(path).stem if path.startswith("api/") else None
-    if path in GUIDES or path == "architecture/grayai-specification.md":
+    if path in GUIDES:
         content = read(HERE / "zh" / Path(path).name)
         context["translated"] = markdown(
             content,

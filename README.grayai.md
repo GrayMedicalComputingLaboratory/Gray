@@ -15,10 +15,8 @@ Requires Python 3.10+ and PyTorch 2.6+.
 ## Installation
 
 ```bash
-python -m pip install -U grayai
+pip install grayai
 ```
-
-Choose any of `numpy`, `progress`, `swanlab`, `tensorboard` and `wandb`, or install `all` for every extra.
 
 ## Test-time augmentation
 

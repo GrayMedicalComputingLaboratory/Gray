@@ -14,13 +14,9 @@ Requires Python 3.10+ and PyTorch 2.6+.
 
 ## Installation
 
-Install the current checkout from the repository root.
-
 ```bash
-python -m pip install -e .
+pip install grayai
 ```
-
-Choose any of `numpy`, `progress`, `swanlab`, `tensorboard` and `wandb`, or install `all` for every extra.
 
 ## Test-time augmentation
 
@@ -41,4 +37,4 @@ assert mask.shape == image.shape
 
 Call `ema.step()` after each successful optimizer update and `swa.step(epoch)` at the end of each epoch. You can use either independently. To resume training, use `format="ckpt"` and pass the training model to `save()` along with `ema_model=ema`, `swa_model=swa`, or both.
 
-`SaveCheckpoint` keeps `best.pt` and `last.pt` by default. Choose `strategy="all"` to also keep each epoch. See the [component recipes](docs/user_guide/components.md).
+`SaveCheckpoint` keeps `best.pt` and `last.pt` by default. Choose `strategy="all"` to also keep each epoch.

@@ -36,7 +36,7 @@ header { position:sticky; top:0; z-index:10; background:var(--bg); border-bottom
 }
 .topbar { height:calc(var(--header) - 1px); padding:0 36px; gap:20px; justify-content:space-between }
 .brand { font-size:23px; letter-spacing:-1px; font-weight:750; color:var(--ink); flex:none }
-.brand img { height:40px; margin-right:10px; padding:4px 7px; background:#202328; border-radius:7px }
+.brand img { width:auto; height:38px; margin-right:10px }
 .project-info { font-size:13px; color:var(--muted); margin:0 0 20px }
 .brand span { color:var(--muted); font-weight:500; margin-left:12px; padding-left:12px; border-left:1px solid var(--line); font-size:16px; letter-spacing:0; line-height:1.2 }
 .tools { gap:18px }
@@ -195,8 +195,8 @@ input { flex:1; min-width:0; font-size:16px; outline:0!important }
   .topbar,.tools { gap:6px }
   .topbar { padding:0 10px }
   .brand { font-size:19px }
-  .brand img { height:30px; padding:3px 4px; margin-right:5px }
-  .languages button { padding:3px 6px; font-size:12px }
+  .brand img { height:26px; margin-right:5px }
+  .languages button { padding:3px 6px; font-size:12px; white-space:nowrap }
   .languages { padding:2px }
   #search { padding:5px }
   main { padding:16px }
@@ -217,4 +217,10 @@ input { flex:1; min-width:0; font-size:16px; outline:0!important }
   .entry, .entries { min-width:0 }
   pre,.method-head { font-size:13px }
   th,td { padding:7px }
+}
+@media(max-width:350px) {
+  .topbar,.tools { gap:3px }
+  .topbar { padding:0 6px }
+  .brand img { height:23px }
+  .languages button { padding:3px 4px }
 }

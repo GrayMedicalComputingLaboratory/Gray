@@ -23,9 +23,7 @@ plugins:
 nav:
   - Home: index.md
   - Getting started: getting_started/install.md
-  - User guide: user_guide/components.md
   - API:
       - callbacks: api/callbacks.md
       - inference: api/inference.md
       - utils: api/utils.md
-  - Architecture: architecture/grayai-specification.md

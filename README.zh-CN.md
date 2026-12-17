@@ -14,13 +14,9 @@ GrayAI 是由 **GrayMedicalImagingLabtory** 开发的 PyTorch 训练与推理框
 
 ## 安装
 
-在仓库根目录安装当前源码。
-
 ```bash
-python -m pip install -e .
+pip install grayai
 ```
-
-按需选择 `numpy`、`progress`、`swanlab`、`tensorboard` 或 `wandb`，也可用 `all` 安装全部扩展。
 
 ## 测试时增强
 
@@ -41,4 +37,4 @@ assert mask.shape == image.shape
 
 每次优化器成功更新参数后调用 `ema.step()`，每轮结束时调用 `swa.step(epoch)`。两者可独立使用。要恢复训练，可用 `format="ckpt"` 保存训练模型，并按需向 `save()` 传入 `ema_model=ema` 或 `swa_model=swa`，也可以同时传入两者。
 
-`SaveCheckpoint` 默认保留 `best.pt` 和 `last.pt`，使用 `strategy="all"` 可额外保留每轮权重。示例见[组件指南](docs/user_guide/components.md)。
+`SaveCheckpoint` 默认保留 `best.pt` 和 `last.pt`，使用 `strategy="all"` 可额外保留每轮权重。
