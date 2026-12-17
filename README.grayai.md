@@ -9,7 +9,7 @@ Requires Python 3.10+ and PyTorch 2.6+.
 | Module | Use it for |
 | --- | --- |
 | `grayai.callbacks` | Seeding, EMA and SWA weight averaging, early stopping, checkpoints, logging and timing |
-| `grayai.inference` | Batch and streaming prediction, 2D / 2.5D / 3D TTA, blending and voting |
+| `grayai.inference` | Batch, streaming and out-of-fold (OOF) prediction, 2D / 2.5D / 3D TTA, blending and voting |
 | `grayai.dicom` | Windowing, HU, resampling, slicing, partial metadata redaction and NIfTI export (`dicom` extra) |
 | `grayai.wsi` | Thumbnails, MPP, patch streaming and CLAM-style heatmaps with Gaussian blur (`wsi` extra) |
 | `grayai.utils` | Load settings from `.env` with `activate_env()` |
@@ -39,4 +39,4 @@ assert mask.shape == image.shape
 
 Call `ema.step()` after each successful optimizer update and `swa.step(epoch)` at the end of each epoch. You can use either independently. To resume training, use `format="ckpt"` and pass the training model to `save()` along with `ema_model=ema`, `swa_model=swa`, or both.
 
-`SaveCheckpoint` keeps `best.pt` and `last.pt` by default. Choose `strategy="all"` to also keep each epoch.
+`SaveCheckpoint` keeps `best.pt` and `last.pt` by default. Choose `save_strategy="all"` to also keep each epoch.

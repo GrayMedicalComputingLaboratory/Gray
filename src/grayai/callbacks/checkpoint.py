@@ -23,7 +23,7 @@ class SaveCheckpoint:
         directory: Dedicated output directory for one training run.
         mode: Maximize the score by default. Use "min" for loss. Ties keep the earlier best.
         format: pt for weights, ckpt for training state, torchscript for inference.
-        strategy: "best_last" keeps two files. "all" also keeps each epoch.
+        save_strategy: "best_last" keeps two files. "all" also keeps each epoch.
     """
 
     def __init__(
@@ -32,7 +32,7 @@ class SaveCheckpoint:
         *,
         mode: Literal["min", "max"] = "max",
         format: Literal["pt", "ckpt", "torchscript"] = "pt",
-        strategy: Literal["best_last", "all"] = "best_last",
+        save_strategy: Literal["best_last", "all"] = "best_last",
     ) -> None:
         if mode not in ("min", "max"):
             raise ValueError("mode must be min or max")
@@ -41,9 +41,9 @@ class SaveCheckpoint:
         self.directory = Path(directory)
         self.mode = mode
         self.format = format
-        if strategy not in ("best_last", "all"):
-            raise ValueError("strategy must be best_last or all")
-        self.strategy = strategy
+        if save_strategy not in ("best_last", "all"):
+            raise ValueError("save_strategy must be best_last or all")
+        self.save_strategy = save_strategy
         self.best_score: float | None = None
         self.best_epoch: int | None = None
 
@@ -95,7 +95,7 @@ class SaveCheckpoint:
         paths = {"last": self.directory / f"last.{self.format}"}
         if improved:
             paths["best"] = self.directory / f"best.{self.format}"
-        if self.strategy == "all":
+        if self.save_strategy == "all":
             paths["epoch"] = self.directory / f"epoch-{epoch}.{self.format}"
 
         # Serialize once. Stage all copies before replacing any complete file.

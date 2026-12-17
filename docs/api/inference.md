@@ -106,3 +106,38 @@ labels = torch.tensor([[0, 1, 2], [0, 2, 2], [1, 1, 0]])
 predictions = vote(labels)
 print(predictions.tolist())  # [0, 1, 2]
 ```
+
+::: grayai.inference.oof
+    options:
+      show_root_heading: true
+      show_source: false
+      inherited_members: false
+      members: false
+
+```python
+import torch
+from grayai.inference import oof
+
+folds = [0, 1, 0, 1]
+targets = torch.tensor([1., 2., 3., 5.])
+
+def fit_predict(train_idx, valid_idx):
+    mean = targets[train_idx].mean()
+    return mean.expand(len(valid_idx))
+
+preds = oof(folds, fit_predict, summary=True)
+assert preds.tolist() == [3.5, 2.0, 3.5, 2.0]
+```
+
+::: grayai.inference.oof_summary
+    options:
+      show_root_heading: true
+      show_source: false
+      inherited_members: false
+      members: false
+
+```python
+from grayai.inference import oof_summary
+
+oof_summary([0, 1, 0, 2, 1, 0])
+```

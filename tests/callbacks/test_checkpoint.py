@@ -7,10 +7,18 @@ from torch.optim.swa_utils import SWALR, AveragedModel
 from grayai.callbacks import SaveCheckpoint
 
 
-@pytest.mark.parametrize("strategy", ["best_last", "all"])
+def test_save_strategy_keyword(tmp_path):
+    assert SaveCheckpoint(tmp_path).save_strategy == "best_last"
+    with pytest.raises(TypeError, match="strategy"):
+        SaveCheckpoint(tmp_path, strategy="all")
+    with pytest.raises(ValueError, match="save_strategy"):
+        SaveCheckpoint(tmp_path, save_strategy="invalid")
+
+
+@pytest.mark.parametrize("save_strategy", ["best_last", "all"])
 @pytest.mark.parametrize("format", ["pt", "ckpt", "torchscript"])
-def test_files(tmp_path, strategy, format):
-    saver = SaveCheckpoint(tmp_path, strategy=strategy, format=format)
+def test_files(tmp_path, save_strategy, format):
+    saver = SaveCheckpoint(tmp_path, save_strategy=save_strategy, format=format)
     assert saver.mode == "max"
     model = torch.nn.Linear(1, 1, bias=False)
     for epoch, score in enumerate([0.3, 0.6, 0.6, 0.4]):
@@ -18,10 +26,10 @@ def test_files(tmp_path, strategy, format):
             model.weight.fill_(epoch)
         paths = saver.save(model, epoch=epoch, score=score)
         assert ("best" in paths) == (epoch < 2)
-        assert ("epoch" in paths) == (strategy == "all")
+        assert ("epoch" in paths) == (save_strategy == "all")
         assert model.training
     expected = {"best": 1, "last": 3}
-    if strategy == "all":
+    if save_strategy == "all":
         expected.update({f"epoch-{i}": i for i in range(4)})
     assert {p.name for p in tmp_path.iterdir()} == {f"{k}.{format}" for k in expected}
     for key, epoch in expected.items():
@@ -38,15 +46,15 @@ def test_files(tmp_path, strategy, format):
             assert state["weight"].item() == epoch
 
 
-@pytest.mark.parametrize("strategy", ["best_last", "all"])
-def test_resume_swa(tmp_path, strategy):
+@pytest.mark.parametrize("save_strategy", ["best_last", "all"])
+def test_resume_swa(tmp_path, save_strategy):
     def setup():
         model = torch.nn.Linear(1, 1, bias=False)
         opt = torch.optim.SGD(model.parameters(), lr=0.1, momentum=0.9)
         return model, opt, SWALR(opt, swa_lr=0.01), AveragedModel(model)
 
     model, opt, lr, swa = setup()
-    save = SaveCheckpoint(tmp_path, format="ckpt", strategy=strategy, mode="min")
+    save = SaveCheckpoint(tmp_path, format="ckpt", save_strategy=save_strategy, mode="min")
     for epoch, score in enumerate([0.2, 0.6]):
         opt.zero_grad()
         model(torch.ones(1, 1)).sum().backward()
@@ -56,7 +64,7 @@ def test_resume_swa(tmp_path, strategy):
         save.save(model, epoch=epoch, score=score, optimizer=opt, scheduler=lr, swa_model=swa)
 
     state = torch.load(tmp_path / "last.ckpt", weights_only=True)
-    resumed = SaveCheckpoint(tmp_path, format="ckpt", strategy=strategy, mode="min")
+    resumed = SaveCheckpoint(tmp_path, format="ckpt", save_strategy=save_strategy, mode="min")
     resumed.load_state_dict(state)
     restored = setup()
     for obj, key in zip(restored, ("model", "optimizer", "scheduler", "swa_model"), strict=True):

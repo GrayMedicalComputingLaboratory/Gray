@@ -140,7 +140,7 @@ from grayai.callbacks import SaveCheckpoint
 
 model = torch.nn.Linear(8, 2)
 with TemporaryDirectory() as folder:
-    saver = SaveCheckpoint(folder, strategy="best_last", format="pt")
+    saver = SaveCheckpoint(folder, save_strategy="best_last", format="pt")
     saver.save(model, epoch=1, score=0.31)
     paths = saver.save(model, epoch=2, score=0.42)
     print(saver.best_epoch, paths["last"].name)  # 2 last.pt

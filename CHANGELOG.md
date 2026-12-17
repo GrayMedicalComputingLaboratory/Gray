@@ -2,6 +2,12 @@
 
 <!-- towncrier release notes start -->
 
+## 0.9.0
+
+- **Breaking change** — Rename the `SaveCheckpoint` keyword and attribute from `strategy` to `save_strategy`. Use `SaveCheckpoint(directory, save_strategy="all")` for per-epoch snapshots. The default `"best_last"` still keeps only the best and latest checkpoints.
+- Add `grayai.inference.oof` to generate out-of-fold predictions in the original sample order. Set `summary=True` to display training and validation counts before fitting, or call `oof_summary(folds)` separately.
+- Update the bilingual API reference, examples and README for both changes.
+
 ## 0.8.0
 
 - **Breaking change** — Remove `grayai.callbacks.Profiler`. Manage profiling directly in the training loop.

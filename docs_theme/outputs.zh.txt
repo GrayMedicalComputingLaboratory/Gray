@@ -51,3 +51,5 @@ get_mpp|每像素微米数 (x, y)。元数据缺失或无效时抛出 ValueError
 extract_patches|每次返回原始层坐标 (x, y) 和对应的 RGB Pillow 图块。
 patch_coordinates|按行依次返回原始层左上角坐标 (x, y)，跳过边缘残块。
 generate_heatmap|RGB Pillow 热图。重叠区取均值，未覆盖区域保留原图。
+oof|按输入顺序排列、形状为 (样本数, …) 的预测张量。保留预测的类型和设备，结果与梯度计算图分离。
+oof_summary|无返回值。打印各折训练数、验证数和总验证数。已安装 Rich 时显示表格，否则使用纯文本。

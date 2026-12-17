@@ -10,7 +10,7 @@ x = torch.ones(2)
 @pytest.mark.parametrize(
     "operation",
     [
-        lambda: c.SaveCheckpoint(".", strategy="keep"),
+        lambda: c.SaveCheckpoint(".", save_strategy="keep"),
         lambda: c.SaveCheckpoint(".", format="unknown"),
         lambda: c.SaveCheckpoint(".", mode="up"),
         lambda: c.SaveCheckpoint(".").save(torch.nn.Identity(), epoch=1, score=float("nan")),
