@@ -165,7 +165,7 @@ def test_disabled_without_rich(monkeypatch, capsys):
     def unexpected_import(*args):
         pytest.fail("disabled progress must not import Rich")
 
-    monkeypatch.setattr("grayai.callbacks.progress_bar.import_module", unexpected_import)
+    monkeypatch.setattr("grayai.callbacks.logging.import_module", unexpected_import)
     bar = ProgressBar(enabled=False)
     with bar.display():
         bar.begin_epoch(0, 1, 0.1)
@@ -194,3 +194,11 @@ def test_logging_exports():
 
     assert training_logs.ProgressBar is ProgressBar
     assert training_logs.RichModelSummary is RichModelSummary
+
+
+def test_progress_bar_alias():
+    from grayai.callback import progress_bar
+
+    assert progress_bar is ProgressBar
+    with progress_bar(total=2, enabled=False).display() as bar:
+        assert list(bar.wrap([1, 2], total=2, label="train")) == [1, 2]

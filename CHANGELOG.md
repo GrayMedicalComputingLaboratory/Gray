@@ -2,6 +2,12 @@
 
 <!-- towncrier release notes start -->
 
+## 0.11.0
+
+- Add `from grayai.callback import progress_bar` as a short import for `ProgressBar`. Existing imports from `grayai.callbacks` and `grayai.callbacks.logging` continue to work.
+- **Migration** — Consolidate progress bars, model summaries and file reporting in `grayai.callbacks.logging`. Replace direct imports from the removed `grayai.callbacks.progress_bar` and `grayai.callbacks.rich_model_summary` modules with `from grayai.callbacks import ProgressBar, RichModelSummary`.
+- Update bilingual documentation, examples and source links.
+
 ## 0.10.0
 
 - **Breaking change** — Replace `oof()` and `oof_summary()` with `grayai.inference.OOF`. Keep validation score-only and pass held-out predictions from each fold's best model to `update()`. `compute()` returns CPU tensors in update order. Pass sample IDs to align predictions with the original rows. Use `summary=True` for counts and `save()` for CSV export.

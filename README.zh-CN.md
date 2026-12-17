@@ -20,6 +20,19 @@ GrayAI 是由 **GrayMedicalImagingLabtory** 开发的 PyTorch 训练与推理框
 pip install grayai
 ```
 
+## 训练进度条
+
+这里的 `progress_bar` 是 `grayai.callbacks.ProgressBar` 的别名，参数与用法相同。
+
+```python
+from grayai.callback import progress_bar
+
+bar = progress_bar(total=3)
+for step in range(1, 4):
+    bar.step(step)
+bar.close()
+```
+
 ## 测试时增强
 
 下面用 sigmoid 演示灰度图像的逐像素预测。换成自己的模型时，先调用 `model.eval()`，并根据输出选择 `space`。

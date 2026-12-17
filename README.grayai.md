@@ -20,6 +20,19 @@ Requires Python 3.10+ and PyTorch 2.6+.
 pip install grayai
 ```
 
+## Training progress
+
+`progress_bar` is an alias for `grayai.callbacks.ProgressBar` and accepts the same arguments.
+
+```python
+from grayai.callback import progress_bar
+
+bar = progress_bar(total=3)
+for step in range(1, 4):
+    bar.step(step)
+bar.close()
+```
+
 ## Test-time augmentation
 
 This example uses sigmoid as a pixelwise predictor. When using your own model, call `model.eval()` first and choose `space` to match its output.

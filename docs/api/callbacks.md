@@ -97,12 +97,11 @@ for epoch, loss in enumerate([0.40, 0.32, 0.35, 0.37], start=1):
       members: false
 
 ```python
-# pip install "grayai[progress]"
 from time import perf_counter
-from grayai.callbacks import ProgressBar
+from grayai.callback import progress_bar
 
 losses = [0.6, 0.4, 0.2]
-with ProgressBar().display() as bar:
+with progress_bar().display() as bar:
     start = perf_counter()
     bar.begin_epoch(epoch=0, total=1, lr=0.001)
     total = sum(bar.wrap(losses, total=len(losses), label="train"))
@@ -118,7 +117,6 @@ with ProgressBar().display() as bar:
       members: false
 
 ```python
-# pip install "grayai[progress]"
 from torch import nn
 from grayai.callbacks import RichModelSummary
 
