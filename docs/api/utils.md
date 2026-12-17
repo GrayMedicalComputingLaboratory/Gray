@@ -77,3 +77,79 @@ args = parse_args(parser)
 print(args.epochs)
 assert parse_args(parser, ["--epochs", "5"]).epochs == 5
 ```
+
+::: grayai.utils.load_weights
+    options:
+      show_root_heading: true
+      show_source: false
+      inherited_members: false
+      members: false
+
+```python
+import torch
+from grayai.utils import load_weights
+
+model = torch.nn.Linear(3, 2)
+weights = torch.nn.Linear(3, 2).state_dict()
+report = load_weights(model, {"state_dict": weights})
+assert not any(report.values())
+torch.testing.assert_close(model.weight, weights["weight"])
+```
+
+::: grayai.utils.resume_training
+    options:
+      show_root_heading: true
+      show_source: false
+      inherited_members: false
+      members: false
+
+```python
+from tempfile import TemporaryDirectory
+import torch
+from grayai.callbacks import SaveCheckpoint
+from grayai.utils import resume_training
+
+with TemporaryDirectory() as run:
+    model = torch.nn.Linear(3, 2)
+    optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
+    saver = SaveCheckpoint(run, format="ckpt")
+    paths = saver.save(model, epoch=4, score=0.8, optimizer=optimizer)
+
+    restored = torch.nn.Linear(3, 2)
+    opt = torch.optim.Adam(restored.parameters())
+    saver = SaveCheckpoint(run, format="ckpt")
+    start = resume_training(restored, paths["last"], optimizer=opt, checkpoint=saver)
+    assert start == 5 and saver.best_score == 0.8
+```
+
+::: grayai.utils.get_environment_info
+    options:
+      show_root_heading: true
+      show_source: false
+      inherited_members: false
+      members: false
+
+```python
+from grayai.utils import get_environment_info
+
+info = get_environment_info()
+print(info["python"], info["torch"], info["gpus"])
+```
+
+::: grayai.utils.save_metadata
+    options:
+      show_root_heading: true
+      show_source: false
+      inherited_members: false
+      members: false
+
+```python
+import json
+from tempfile import TemporaryDirectory
+from grayai.utils import save_metadata
+
+with TemporaryDirectory() as run:
+    path = save_metadata(run)
+    metadata = json.loads(path.read_text(encoding="utf-8"))
+    print(metadata["created_at"], metadata["environment"]["torch"])
+```

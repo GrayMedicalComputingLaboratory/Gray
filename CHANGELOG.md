@@ -2,6 +2,14 @@
 
 <!-- towncrier release notes start -->
 
+## 0.12.0
+
+- **Breaking change** — Replace `from grayai.inference import tta` with `from grayai.inference import TTA` and call `TTA(...)`. The arguments and prediction behavior are unchanged.
+- Load model weights with `grayai.utils.load_weights()` or resume from a training checkpoint with `resume_training()`. Pass the optimizer, scheduler, AMP scaler, EMA, SWA and checkpoint tracker to restore their saved states.
+- Inspect runtime versions and hardware with `get_environment_info()` and write experiment metadata to `metadata.json` with `save_metadata()`.
+- Normalize images and volumes with `grayai.dicom.normalize_intensity()` using z-score, min-max or percentile scaling.
+- Refresh the README and bilingual API reference with updated examples.
+
 ## 0.11.0
 
 - Add `from grayai.callback import progress_bar` as a short import for `ProgressBar`. Existing imports from `grayai.callbacks` and `grayai.callbacks.logging` continue to work.

@@ -68,7 +68,7 @@ for scores in predict_batches(model, batches):
     print(scores.shape)  # [4, 3], [4, 3], [2, 3]
 ```
 
-::: grayai.inference.tta
+::: grayai.inference.TTA
     options:
       show_root_heading: true
       show_source: false
@@ -77,15 +77,15 @@ for scores in predict_batches(model, batches):
 
 ```python
 import torch
-from grayai.inference import tta
+from grayai.inference import TTA
 
 volume = torch.randn(2, 1, 5, 32, 48)
 image = volume[:, :, 2]
 slices = volume[:, 0]
 
-mask = tta(torch.sigmoid, image, mode="2d", space="probabilities")
-center = tta(lambda x: x[:, 2:3], slices, mode="2.5d")
-result = tta(torch.sigmoid, volume, mode="3d", space="probabilities")
+mask = TTA(torch.sigmoid, image, mode="2d", space="probabilities")
+center = TTA(lambda x: x[:, 2:3], slices, mode="2.5d")
+result = TTA(torch.sigmoid, volume, mode="3d", space="probabilities")
 
 torch.testing.assert_close(mask, result[:, :, 2])
 torch.testing.assert_close(center, image)

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 if TYPE_CHECKING:
     import numpy as np
@@ -83,3 +83,46 @@ def convert_monochrome(image: np.ndarray, photometric: str) -> np.ndarray:
     if photometric == "MONOCHROME2":
         return image.copy()
     raise ValueError("expected MONOCHROME1 or MONOCHROME2")
+
+
+def normalize_intensity(
+    image: ArrayLike,
+    method: Literal["zscore", "minmax", "percentile"] = "zscore",
+    *,
+    percentiles: tuple[float, float] = (1.0, 99.0),
+) -> np.ndarray:
+    """Normalize intensities across one image or volume without modifying it.
+
+    Args:
+        image: Nonempty array of finite real pixel values. All dimensions share statistics.
+        method: zscore uses population standard deviation. minmax scales to [0, 1].
+            percentile clips to the chosen bounds and scales to [0, 1].
+        percentiles: Lower and upper percentiles in increasing order from 0 to 100.
+            Used only for percentile normalization.
+
+    Returns:
+        A float32 array with the input shape. Constant images and collapsed
+        percentile ranges produce zeros.
+    """
+    import numpy as np
+
+    values = np.asarray(image)
+    if values.dtype.kind not in "iuf" or not values.size or not np.isfinite(values).all():
+        raise ValueError("image must contain finite real values")
+    pixels = values.astype(np.float64, copy=False)
+    if method == "zscore":
+        offset, scale = pixels.mean(), pixels.std()
+    elif method == "minmax":
+        offset, scale = pixels.min(), np.ptp(pixels)
+    elif method == "percentile":
+        low, high = percentiles
+        if not 0 <= low < high <= 100:
+            raise ValueError("expected 0 <= low < high <= 100")
+        offset, upper = np.percentile(pixels, [low, high])
+        pixels = np.clip(pixels, offset, upper)
+        scale = upper - offset
+    else:
+        raise ValueError("method must be zscore, minmax or percentile")
+    if scale == 0:
+        return np.zeros(pixels.shape, dtype=np.float32)
+    return ((pixels - offset) / scale).astype(np.float32)

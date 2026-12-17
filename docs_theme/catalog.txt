@@ -17,15 +17,20 @@ ModelEnsemble|将同一批次交给多个预测函数，并按权重融合结果
 blend|对齐形状、类型和设备后按归一化权重求平均。指定 logits、probabilities 或 values，不做隐式转换。|Average matching tensors with normalized weights. Specify logits, probabilities or values without implicit conversion.
 predict_batch|在推理模式下执行单个批次，支持可选的混合精度。输出首维须与输入一致。|Run one batch in inference mode with optional mixed precision. Output batch size must be preserved.
 predict_batches|逐批生成预测张量，适合流式处理。调用方负责将外部模型设为评估模式。|Yield predictions one batch at a time. The caller sets external models to evaluation mode.
-tta|将原始预测与增强预测对齐后取平均。默认使用 2D，可指定 2.5D、3D 或自定义变换对。分类分数直接平均。|Average the original prediction with aligned views. Choose 2D (default), 2.5D, 3D or custom transform pairs. Class scores are averaged directly.
+TTA|将原始预测与增强预测对齐后取平均。默认使用 2D，可指定 2.5D、3D 或自定义变换对。分类分数直接平均。|Average the original prediction with aligned views. Choose 2D (default), 2.5D, 3D or custom transform pairs. Class scores are averaged directly.
 vote|沿第 0 维对非负 int64 类别编号多数投票。票数相同时选最小编号。|Vote across dimension zero using nonnegative int64 labels. Ties select the smallest ID.
 OOF|每折训练结束后，加载该折最佳权重，对验证集单独推理。用 update() 收集预测，valid_one_epoch() 仍只返回分数。|After training each fold, load its best weights and predict on the held-out samples. Pass predictions to update() so valid_one_epoch() can keep returning just a score.
-[utils] 通用工具|Utilities|实验快照、配置展示、参数解析与环境变量|Experiment snapshots, configuration, arguments and environment variables|wrench
+[utils] 通用工具|Utilities|权重加载、续训、实验配置与环境信息|Weights, training recovery, experiment settings and runtime details|wrench
 activate_env|将 .env 中的赋值写入当前进程。默认保留已有变量，日志只显示文件名和数量。|Load assignments into the current process. Keep existing variables by default and log only the filename and counts.
 snapshot|为本次实验保存代码和配置快照。成功后显示 📷、文件数和保存位置。|Save code and configuration for a run. Show 📷, the file count and destination on success.
 log_config|以彩色树状结构展示配置。已启用 INFO 日志时写入纯文本。目录下的配置按相对路径分组，不合并同名参数。|Display a colored tree or write plain text to an active INFO log. Group files by relative path without merging keys.
 parse_args|让脚本和 Jupyter 共用 argparse 解析器。自动忽略内核启动参数，保留必填参数和类型检查。|Use one argparse parser in scripts and Jupyter. Skip kernel launch arguments while preserving required arguments and type checks.
+load_weights|加载模型权重，自动识别常见检查点结构和统一的包装前缀。|Load model weights from common checkpoint formats and strip shared wrapper prefixes.
+resume_training|从 SaveCheckpoint 的 ckpt 恢复训练状态，并返回下一轮编号。|Restore training state from a SaveCheckpoint ckpt and return the next epoch.
+get_environment_info|获取当前软件版本和可用硬件信息。|Inspect runtime versions and visible hardware.
+save_metadata|把 UTC 时间和运行环境保存为 JSON。|Record the UTC timestamp and runtime environment in JSON.
 [dicom] 医学影像|DICOM|窗宽窗位、HU、空间采样和格式转换|Windowing, HU, spatial sampling and conversion|image
+normalize_intensity|对单张图像或整个体数据进行强度归一化。所有维度共用一组统计量。|Normalize one image or volume using shared statistics across all dimensions.
 apply_window|对 HU 等数值应用 DICOM LINEAR 窗。多个预设中每次选择一组窗位和窗宽。需要 dicom 扩展。|Apply one DICOM LINEAR window to modality values such as HU. Requires the dicom extra.
 to_hu|对常规 CT 像素做线性校准。仅支持统一的斜率和截距。|Calibrate conventional CT pixels with one slope and intercept.
 resample|按目标间距重采样，保留原点和方向。分割标签请启用 is_mask。|Change sampling intervals while retaining origin and direction. Enable is_mask for labels.

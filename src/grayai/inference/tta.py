@@ -1,4 +1,4 @@
-"""GrayAI inference tta utilities."""
+"""GrayAI inference TTA utilities."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ _Transform = Callable[[Tensor], Tensor]
 
 
 @torch.inference_mode()
-def tta(
+def TTA(
     predict: Callable[[Tensor], Tensor],
     batch: Tensor,
     views: Iterable[tuple[_Transform, _Transform]] | None = None,

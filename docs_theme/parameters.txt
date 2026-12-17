@@ -59,7 +59,7 @@ TensorBoardLogger.writer|复用已有的写入器。关闭日志时只刷新该�
 WandBLogger.run|已初始化的 Weights & Biases 实验实例，需提供 log 方法。|Initialized Weights & Biases run exposing log.
 Timer.clock|无参计时函数，返回以秒为单位的时间读数。|Zero-argument clock returning a time reading in seconds.
 ModelEnsemble.predictors|接收同一批输入的预测函数序列，输出张量的形状、类型和设备须一致。|Predictors receiving the same batch. Their outputs must match in shape, dtype and device.
-ModelEnsemble.space blend.space tta.space|指定输出为 logits、probabilities 或 values。直接在该空间求平均，概率值须在 [0, 1] 内。|Choose logits, probabilities or values. Averaging uses the supplied scale directly. Probabilities must be in [0, 1].
+ModelEnsemble.space blend.space TTA.space|指定输出为 logits、probabilities 或 values。直接在该空间求平均，概率值须在 [0, 1] 内。|Choose logits, probabilities or values. Averaging uses the supplied scale directly. Probabilities must be in [0, 1].
 ModelEnsemble.weights blend.weights|每个输入结果对应一个非负有限权重，总和须为正。内部归一化，省略时等权。|One finite nonnegative weight per input with a positive sum. Weights are normalized and default to equal shares.
 ModelEnsemble.__call__.batch|原样传给每个预测函数的输入批次。|Input batch passed unchanged to each predictor.
 blend.outputs|待融合的非空浮点张量序列，形状、类型和设备须一致。|Nonempty sequence of floating-point tensors with identical shape, dtype and device.
@@ -67,11 +67,11 @@ predict_batch.predict predict_batches.predict|批次预测函数，输出首维�
 predict_batch.batch|首维为样本数的单批输入张量。|Single input batch with samples along the first axis.
 predict_batch.amp_dtype predict_batches.amp_dtype|自动混合精度使用的数据类型，例如 torch.float16。传入 None 时不启用自动转换。|Autocast dtype, such as torch.float16. None leaves autocast disabled.
 predict_batches.batches|逐批提供输入张量的可迭代对象，按输入顺序生成结果。|Iterable of input tensors processed one batch at a time in order.
-tta.predict|对每个增强视图运行的预测函数。3D 空间预测须保留批大小和 D、H、W 网格。|Predictor applied to each augmented view. Spatial 3D predictions must preserve the batch size and the D, H, W grid.
-tta.batch|2D 输入为 […, H, W]，2.5D 为 [B, K, H, W] 或 [B, C, K, H, W]，3D 为 [B, C, D, H, W]。K 是切片数。|Use […, H, W] for 2D, [B, K, H, W] or [B, C, K, H, W] for 2.5D, and [B, C, D, H, W] for 3D. K counts slices.
-tta.views|自定义（输入变换，输出逆变换）函数对，替代内置模式，不能与 mode 同时指定。始终包含原始预测。空列表仅计算原始预测。|Custom (transform, inverse) pairs replace built-in views. Omit mode when supplying views. The original prediction is always included. An empty list predicts only the original.
-tta.mode|未指定 views 时默认 2d。2d 使用水平翻转和 90° 旋转。2.5d 对各切片同步变换并保留顺序。3d 额外沿高度和深度翻转。|Defaults to 2d without custom views. 2d uses a horizontal flip and a 90° rotation. 2.5d applies them to all slices in order. 3d adds height and depth flips.
-tta.classification|分类分数设为 True，直接求平均。分割等空间输出保留 False，先逆变换回原坐标再融合。|Use True to average class scores directly. Leave False for spatial outputs such as masks to undo each transform before averaging.
+TTA.predict|对每个增强视图运行的预测函数。3D 空间预测须保留批大小和 D、H、W 网格。|Predictor applied to each augmented view. Spatial 3D predictions must preserve the batch size and the D, H, W grid.
+TTA.batch|2D 输入为 […, H, W]，2.5D 为 [B, K, H, W] 或 [B, C, K, H, W]，3D 为 [B, C, D, H, W]。K 是切片数。|Use […, H, W] for 2D, [B, K, H, W] or [B, C, K, H, W] for 2.5D, and [B, C, D, H, W] for 3D. K counts slices.
+TTA.views|自定义（输入变换，输出逆变换）函数对，替代内置模式，不能与 mode 同时指定。始终包含原始预测。空列表仅计算原始预测。|Custom (transform, inverse) pairs replace built-in views. Omit mode when supplying views. The original prediction is always included. An empty list predicts only the original.
+TTA.mode|未指定 views 时默认 2d。2d 使用水平翻转和 90° 旋转。2.5d 对各切片同步变换并保留顺序。3d 额外沿高度和深度翻转。|Defaults to 2d without custom views. 2d uses a horizontal flip and a 90° rotation. 2.5d applies them to all slices in order. 3d adds height and depth flips.
+TTA.classification|分类分数设为 True，直接求平均。分割等空间输出保留 False，先逆变换回原坐标再融合。|Use True to average class scores directly. Leave False for spatial outputs such as masks to undo each transform before averaging.
 vote.labels|形状为 [模型数, 样本数, …] 的非负 int64 类别索引。沿第 0 维取众数。|Nonnegative int64 class indices shaped [models, samples, …]. Voting takes the mode along axis zero.
 seed_everything.seed|用于初始化 Python、PyTorch 和返回的生成器的整数，范围为 −2⁶³ 到 2⁶⁴−1。|Integer from −2⁶³ to 2⁶⁴−1 used for Python, PyTorch and the returned generator.
 seed_everything.numpy|None 自动检测 NumPy，True 要求已安装，False 不改变 NumPy 状态。仅设置全局 np.random，种子取模 2³²。|None detects NumPy, True requires it and False leaves its state untouched. Only global np.random is seeded, using the seed modulo 2³².
@@ -123,3 +123,18 @@ snapshot.output_dir|快照的父目录。建议指定独立输出子目录。跳
 log_config.config|字典、argparse.Namespace、UTF-8 编码的 JSON、YAML、YML 文件或配置文件夹。递归读取目录，YAML 使用 safe_load。|Mapping, argparse.Namespace, UTF-8 JSON, YAML or YML file or directory. Reads directories recursively and parses YAML with safe_load.
 parse_args.parser|已通过 add_argument 定义好参数的 argparse.ArgumentParser。|An argparse.ArgumentParser configured with add_argument.
 parse_args.args|可选参数列表，不包含程序名。默认在 Jupyter 内核使用空列表，在普通脚本读取命令行。|Optional argument list without a program name. Defaults to an empty list in Jupyter kernels or command-line arguments in scripts.
+load_weights.model|待更新的模型，保留原设备和训练模式。|Model to update in place without changing device or training mode.
+load_weights.source|权重文件路径或字典。支持裸权重及 model、state_dict、model_state_dict 字段。文件以 weights_only=True 读到 CPU。|File path or mapping with raw weights or a model, state_dict or model_state_dict entry. Files load on CPU with weights_only=True.
+load_weights.strict|默认严格匹配。False 允许多余或缺少的键，并跳过形状不符的权重。|Require an exact match by default. False allows extra or missing keys and skips incompatible shapes.
+resume_training.model|与保存时结构一致的基础训练模型。|Base training model with the saved architecture.
+resume_training.source|SaveCheckpoint 生成的 ckpt 路径或已加载的字典，须包含 model 和 epoch。|SaveCheckpoint ckpt file or loaded mapping containing model and epoch.
+resume_training.optimizer|对应的优化器，最后恢复以保留学习率。|Matching optimizer, restored last to retain the learning rates.
+resume_training.scheduler|绑定到该优化器的学习率调度器。|Initialized scheduler for the optimizer.
+resume_training.scaler|混合精度训练使用的梯度缩放器。|Gradient scaler for mixed precision training.
+resume_training.ema_model|与保存时类型及配置一致的 EMA 对象或平均模型。|EMA callback or averaged model matching the saved type and configuration.
+resume_training.swa_model|与保存时类型及配置一致的 SWA 对象或平均模型。|SWA callback or averaged model matching the saved type and configuration.
+resume_training.checkpoint|传入相同 mode 的 SaveCheckpoint 以恢复最佳分数和轮次。|Pass SaveCheckpoint with the same mode to restore best score and epoch.
+save_metadata.output_dir|实验输出目录，缺失时创建，已有的 metadata.json 会被替换。|Run directory to create if missing. Replaces an existing metadata.json.
+normalize_intensity.image|非空且仅含有限实数的图像或体数据。|Nonempty image or volume of finite real values.
+normalize_intensity.method|默认 zscore 使用总体标准差。minmax 将范围缩放到 [0, 1]。percentile 先裁剪再缩放。|Use zscore with population standard deviation by default, minmax for [0, 1] scaling or percentile to clip before scaling.
+normalize_intensity.percentiles|仅 percentile 模式使用。默认 (1, 99)，满足 0 ≤ 下界 < 上界 ≤ 100。|Percentile mode only. Defaults to (1, 99) with 0 ≤ low < high ≤ 100.

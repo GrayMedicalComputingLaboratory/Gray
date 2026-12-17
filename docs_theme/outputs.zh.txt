@@ -8,7 +8,7 @@ SWA.state_dict|回调配置、上次轮次、平均权重、累计次数与 SWAL
 SWA.load_state_dict|无返回值。恢复回调状态后再加载优化器状态，以恢复保存时的学习率。
 seed_everything|按实际种子初始化的独立 CPU torch.Generator，可传入 DataLoader。调用时也会设置进程级随机状态。
 seed_worker|无返回值。根据 torch.initial_seed() 设置当前 worker 的 Python 和可用的 NumPy 随机状态。
-tta|浮点张量，形状、类型、设备和分数空间与原始预测一致。分类通常为 [B, C]，三维掩码为 [B, C, D, H, W] 或 [B, D, H, W]。原预测与对齐后的各视图等权平均。
+TTA|浮点张量，形状、类型、设备和分数空间与原始预测一致。分类通常为 [B, C]，三维掩码为 [B, C, D, H, W] 或 [B, D, H, W]。原预测与对齐后的各视图等权平均。
 predict_batch|预测张量，首维为输入批大小，其余维度由预测函数决定。
 predict_batches|按输入顺序逐批产出预测张量，每批保留原批大小。
 blend ModelEnsemble.__call__|加权平均张量，保留对齐后预测的形状、类型、设备和分数空间。
@@ -58,3 +58,8 @@ OOF.reset|无返回值。清空已收集的数据，保留 summary 设置，已�
 snapshot|保留原目录结构的绝对路径。首次保存到 snapshot，重复调用依次创建 snapshot-2 等目录。原样复制文件，分享前请检查内嵌密钥和 Notebook 输出。
 log_config|无返回值。只在展示时遮蔽常见密钥字段。文件类型不受支持或目录中没有配置时引发 ValueError。
 parse_args|解析后的 argparse.Namespace。非法参数或缺少必填参数时沿用原解析器的处理方式，不修改 sys.argv。
+load_weights|返回字典，分别列出缺失键 missing、多余键 unexpected 和形状不匹配的键 mismatched。没有可加载的权重时抛出异常。
+resume_training|返回已保存轮次加一。仅恢复传入的组件，请求的状态缺失时在加载模型前抛出 ValueError。
+get_environment_info|可序列化为 JSON 的字典，包括操作系统、CPU 架构与逻辑核心数、Python、GrayAI、PyTorch、CUDA、cuDNN 版本以及可见 GPU 的名称和显存字节数。无可用 CUDA 设备时 GPU 列表为空。
+save_metadata|返回 metadata.json 的路径。文件包含 created_at 和 environment，不采集环境变量或命令行参数。
+normalize_intensity|返回形状不变的 float32 数组，原始输入保持不变。常量图像或上下百分位值相等时返回全零数组。

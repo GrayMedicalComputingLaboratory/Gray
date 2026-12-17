@@ -136,3 +136,20 @@ volume = np.zeros((8, 32, 48))
 stack = extract_slices(volume, axis=1, indices=[2, 4])
 assert stack.shape == (2, 8, 48)
 ```
+
+::: grayai.dicom.normalize_intensity
+    options:
+      show_root_heading: true
+      show_source: false
+      inherited_members: false
+      members: false
+
+```python
+import numpy as np
+from grayai.dicom import normalize_intensity
+
+image = np.arange(25).reshape(5, 5)
+result = normalize_intensity(image, method="percentile", percentiles=(5, 95))
+assert result.shape == image.shape
+assert result.min() == 0 and result.max() == 1
+```

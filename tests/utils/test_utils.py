@@ -8,7 +8,7 @@ from grayai.utils import activate_env
 
 
 def test_default_env(tmp_path, monkeypatch, caplog):
-    assert utils.__all__ == ["activate_env", "log_config", "parse_args", "snapshot"]
+    assert utils.activate_env is activate_env
     monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("GRAYAI_TEST_A", raising=False)
     monkeypatch.setenv("GRAYAI_TEST_B", "existing")

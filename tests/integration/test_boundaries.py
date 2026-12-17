@@ -32,6 +32,6 @@ def test_bad_inputs(operation):
 
 def test_batch_predictions():
     assert len(list(i.predict_batches(lambda a: a, [x, x]))) == 2
-    assert i.tta(
+    assert i.TTA(
         lambda a: a.flatten(1).sum(1), torch.ones(2, 2, 2), classification=True
     ).tolist() == [4.0, 4.0]

@@ -1,6 +1,27 @@
-# <img src="https://graymedicalcomputinglaboratory.github.io/Gray/assets/gray-logo-preview-dark.jpg" alt="GrayMedicalImagingLabtory" width="100"> GrayAI
+<p align="center">
+  <img src="https://graymedicalcomputinglaboratory.github.io/Gray/assets/gray-wordmark-gradient.png" alt="GrayMedicalImagingLabtory" width="210">
+</p>
 
-[API reference](https://graymedicalcomputinglaboratory.github.io/Gray/)
+<h1 align="center">GrayAI</h1>
+
+<p align="center">
+  <a href="https://github.com/GrayMedicalComputingLaboratory/Gray/blob/main/pyproject.toml"><img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&amp;logoColor=white"></a>
+  <a href="https://pytorch.org/get-started/locally/"><img alt="PyTorch 2.6+" src="https://img.shields.io/badge/PyTorch-2.6%2B-EE4C2C?logo=pytorch&amp;logoColor=white"></a>
+  <a href="https://docs.astral.sh/ruff/"><img alt="Code style: Ruff" src="https://img.shields.io/badge/Code_style-Ruff-261230?logo=ruff"></a>
+  <a href="https://github.com/GrayMedicalComputingLaboratory/Gray/pulls"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-brightgreen"></a>
+  <a href="https://github.com/GrayMedicalComputingLaboratory/Gray/graphs/contributors"><img alt="Contributors" src="https://img.shields.io/github/contributors/GrayMedicalComputingLaboratory/Gray"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/jermmy19998/pytorch_hydra_template">Reference template</a> &nbsp;
+  <a href="https://hydra.cc/"><img alt="Hydra 1.4 RC" src="https://img.shields.io/badge/Config-Hydra_1.4_RC-89B8CD"></a>
+  <a href="https://github.com/jermmy19998/pytorch_hydra_template/blob/main/.pre-commit-config.yaml"><img alt="pre-commit enabled" src="https://img.shields.io/badge/pre--commit-enabled-FAB040?logo=pre-commit"></a>
+  <a href="https://github.com/jermmy19998/pytorch_hydra_template/blob/main/LICENSE"><img alt="MIT" src="https://img.shields.io/badge/License-MIT-green"></a>
+</p>
+
+<p align="center">
+  <a href="https://graymedicalcomputinglaboratory.github.io/Gray/">API reference</a> · <a href="https://github.com/GrayMedicalComputingLaboratory/Gray/blob/main/README.zh-CN.md">中文</a>
+</p>
 
 GrayAI is a PyTorch training and inference framework developed by **GrayMedicalImagingLabtory**. **The framework is under active development.** You can use its components independently in your existing training loop.
 
@@ -40,11 +61,11 @@ This example uses sigmoid as a pixelwise predictor. When using your own model, c
 ```python
 import torch
 from grayai import seed_everything
-from grayai.inference import tta
+from grayai.inference import TTA
 
 generator = seed_everything(42)
 image = torch.randn(2, 1, 32, 48, generator=generator)
-mask = tta(torch.sigmoid, image, mode="2d", space="probabilities")
+mask = TTA(torch.sigmoid, image, mode="2d", space="probabilities")
 assert mask.shape == image.shape
 ```
 
@@ -76,3 +97,9 @@ saved = snapshot(".", "outputs")
 ```
 
 Use `log_config("config")` to display JSON and YAML files recursively. Snapshots go to `outputs/snapshot` with numbered directories on repeat runs. Logs mask common credential fields. Snapshots preserve file contents, so review configs and notebook outputs before sharing.
+
+## Training recovery and runtime details
+
+Use `grayai.utils.load_weights(model, "best.pt")` to load weights. For training recovery, save the model and required components with `SaveCheckpoint(directory="outputs", format="ckpt")`. Call `resume_training(model, "outputs/last.ckpt", optimizer=optimizer, checkpoint=saver)` to get the next epoch. Only supplied components are restored.
+
+Inspect the runtime with `get_environment_info()` or write `metadata.json` with `save_metadata("outputs")`. Normalize an image with `grayai.dicom.normalize_intensity(image, method="zscore")`, or select `minmax` or `percentile`.
