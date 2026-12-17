@@ -81,3 +81,34 @@ seed_worker.worker_id|由 DataLoader 传入的工作进程编号。实际种子�
 activate_env.path|UTF-8 配置文件，默认读取当前工作目录下的 .env。|UTF-8 file. Defaults to .env in the current working directory.
 activate_env.keys|指定单个变量名或多个变量名。默认读取全部赋值。|One variable name or an iterable of names. None selects all assignments.
 activate_env.override|设为 True 可覆盖进程中已存在的变量。|Set True to overwrite existing environment variables.
+apply_window.image|已校准的像素值，如 CT 的 HU 数组。|Calibrated pixels such as a CT array in HU.
+apply_window.center|窗位，单位与输入一致。|Finite window center in the same units as the input.
+apply_window.width|窗宽，至少为 1，取 1 时执行二值阈值处理。|Finite window width of at least one. One gives a binary threshold.
+to_hu.dataset|包含 RescaleSlope 和 RescaleIntercept 的常规 pydicom CT 数据集。如果存在 RescaleType，须为 HU。|Conventional pydicom CT dataset with RescaleSlope and RescaleIntercept. RescaleType must be HU if present.
+resample.image|二维或三维 SimpleITK 标量图像。|2D or 3D scalar SimpleITK image.
+resample.spacing|目标间距 (x, y) 或 (x, y, z)，单位为毫米，各项均须为正。|Positive target intervals (x, y) or (x, y, z) in millimetres.
+resample.is_mask|设为 True 时使用最近邻插值并保留标签类型。|Use nearest-neighbour interpolation and preserve label type when True.
+dicom_to_nifti.directory|包含单帧 DICOM 切片的目录。|Folder containing single-frame DICOM slices.
+dicom_to_nifti.output|新的 .nii 或 .nii.gz 文件路径，父目录须已存在。|New .nii or .nii.gz path in an existing directory.
+dicom_to_nifti.series_uid|目录含多个序列时，指定目标 SeriesInstanceUID。|Select a SeriesInstanceUID when multiple series are present.
+anonymize.dataset|输入的 pydicom 数据集，原对象保持不变。|Original pydicom dataset, left untouched.
+anonymize.uid_map|同一组文件可共用一个字典以保留引用关系。字典会原地更新，请保密。默认每次新建。|Share a private dictionary across related files to retain references. Updated in place. None creates a new mapping.
+get_spacing.image|SimpleITK 图像或含 PixelSpacing 的 pydicom 数据集。后者仅在提供 SpacingBetweenSlices 时返回第三项。|SimpleITK image or pydicom dataset with PixelSpacing. Datasets need SpacingBetweenSlices for a third interval.
+convert_monochrome.image|调窗后的 uint8 数组。|Windowed uint8 pixels.
+convert_monochrome.photometric|DICOM 的 MONOCHROME1 或 MONOCHROME2。|DICOM PhotometricInterpretation, MONOCHROME1 or MONOCHROME2.
+extract_slices.volume|按 (z, y, x) 排列的三维 NumPy 数组。|3D NumPy array ordered (z, y, x).
+extract_slices.axis|切片轴，0、1、2 分别对应 z、y、x。|Slice axis, 0 for z, 1 for y or 2 for x.
+extract_slices.indices|从 0 开始的切片编号，按传入顺序返回，默认全部。|Zero-based indices in the desired order. None selects all slices.
+get_thumbnail.slide get_mpp.slide extract_patches.slide patch_coordinates.slide generate_heatmap.slide|切片文件路径或兼容 OpenSlide 的读取器。传入的读取器由调用方关闭。|Slide path or OpenSlide-compatible reader. The caller closes supplied readers.
+get_thumbnail.size generate_heatmap.size|最大边长或 (宽, 高) 上限，单位为像素。|Maximum side or (width, height) bounds in pixels.
+extract_patches.patch_size patch_coordinates.patch_size generate_heatmap.patch_size|取块层的边长或 (宽, 高)，单位为像素。|Side length or (width, height) in pixels at the extraction level.
+extract_patches.level patch_coordinates.level generate_heatmap.level|取块所在金字塔层级，0 为原始层。|Extraction pyramid level, with zero at full resolution.
+extract_patches.overlap patch_coordinates.overlap|重叠比例，范围 [0, 1)。步长取整，最小为 1 像素。|Overlap fraction in [0, 1). The rounded step is at least one pixel.
+extract_patches.stride patch_coordinates.stride|取块层的像素步长，指定时 overlap 须为 0。|Step in level pixels. Requires zero overlap.
+generate_heatmap.coords|每个图块左上角在原始层的像素坐标 (x, y)。|Top-left (x, y) of each patch in level-zero pixels.
+generate_heatmap.scores|与坐标一一对应的 [0, 1] 分数。开启百分位转换时允许原始注意力值。|One score in [0, 1] per coordinate, or raw attention values for percentile conversion.
+generate_heatmap.overlap|取块时的重叠比例 [0, 1)，与缩放后的图块大小共同决定高斯核尺寸。|Extraction overlap in [0, 1). Together with scaled patch size it controls the Gaussian kernel.
+generate_heatmap.blur|默认开启。设为 False 可查看未平滑的图块分数。|Smooth scores and colors by default. Set False to inspect unsmoothed patches.
+generate_heatmap.alpha|热图不透明度，0 仅显示原图，1 完全着色。|Opacity from zero (slide only) to one (full color).
+generate_heatmap.cmap|Matplotlib 色图名称，默认 coolwarm。|Matplotlib colormap name, default coolwarm.
+generate_heatmap.convert_to_percentiles|将平均秩除以图块数，分数相同的图块共享平均秩。|Divide each rank by the patch count, averaging tied ranks.

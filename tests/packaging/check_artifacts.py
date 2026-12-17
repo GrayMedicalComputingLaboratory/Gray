@@ -19,7 +19,7 @@ def check(directory: Path) -> None:
         domains = {
             p.split("/")[1] for p in names if p.count("/") == 2 and p.endswith("/__init__.py")
         }
-        assert domains == {"callbacks", "inference", "utils"}
+        assert domains == {"callbacks", "inference", "utils", "dicom", "wsi"}
     with tarfile.open(source) as archive:
         files = archive.getnames()
         assert all("/source/gray/" not in f and "test_project_init" not in f for f in files)

@@ -10,6 +10,8 @@ Requires Python 3.10+ and PyTorch 2.6+.
 | --- | --- |
 | `grayai.callbacks` | Seeding, EMA and SWA weight averaging, early stopping, checkpoints, logging and timing |
 | `grayai.inference` | Batch and streaming prediction, 2D / 2.5D / 3D TTA, blending and voting |
+| `grayai.dicom` | Windowing, HU, resampling, slicing, partial metadata redaction and NIfTI export (`dicom` extra) |
+| `grayai.wsi` | Thumbnails, MPP, patch streaming and CLAM-style heatmaps with Gaussian blur (`wsi` extra) |
 | `grayai.utils` | Load settings from `.env` with `activate_env()` |
 
 ## Installation

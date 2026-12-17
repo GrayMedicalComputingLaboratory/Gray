@@ -38,3 +38,16 @@ EarlyStopping.step|超过容忍次数时返回 True，此后一直返回 True，
 EarlyStopping.state_dict|包含配置、最佳值、最佳步数、未改善次数和停止标志的字典。
 EarlyStopping.load_state_dict|无返回值。原地恢复早停状态。
 activate_env|写入当前进程的变量数。文件不存在时警告并返回 0。空赋值会保留，忽略没有等号的变量名。不会执行命令或展开变量引用。
+apply_window|与输入同形状的 uint8 数组，范围为 0 到 255。
+to_hu|与原始像素同形状的 float32 HU 数组，尚未调窗。
+resample|保留原点和方向的 SimpleITK 图像。默认线性插值并输出 float32，按首末像素中心距离取整计算尺寸。
+dicom_to_nifti|写入的 NIfTI 文件路径。已有文件会触发错误。
+anonymize|清理常见身份字段、私有标签并重映射实例 UID 后的副本。像素未更改，可能仍含身份信息。
+get_spacing|毫米为单位的 (x, y) 或 (x, y, z)。不以层厚代替层间距。
+convert_monochrome|新的 uint8 数组。MONOCHROME1 反相，MONOCHROME2 保持原值。
+extract_slices|切片编号位于首轴的数组。选择全部切片时返回视图。
+get_thumbnail|指定尺寸范围内的 RGB Pillow 缩略图。
+get_mpp|每像素微米数 (x, y)。元数据缺失或无效时抛出 ValueError。
+extract_patches|每次返回原始层坐标 (x, y) 和对应的 RGB Pillow 图块。
+patch_coordinates|按行依次返回原始层左上角坐标 (x, y)，跳过边缘残块。
+generate_heatmap|RGB Pillow 热图。重叠区取均值，未覆盖区域保留原图。

@@ -10,6 +10,8 @@ GrayAI 是由 **GrayMedicalImagingLabtory** 开发的 PyTorch 训练与推理框
 | --- | --- |
 | `grayai.callbacks` | 随机种子、EMA 和 SWA 权重平均、早停、检查点、日志与计时 |
 | `grayai.inference` | 单批与流式预测、2D / 2.5D / 3D TTA、预测融合与投票 |
+| `grayai.dicom` | 调窗、HU 转换、重采样、切片、部分元数据清理与 NIfTI 导出（可选依赖 `dicom`） |
+| `grayai.wsi` | 缩略图、MPP、流式切块与支持高斯模糊的 CLAM 风格热图（可选依赖 `wsi`） |
 | `grayai.utils` | 用 `activate_env()` 加载 `.env` 中的环境变量 |
 
 ## 安装

@@ -21,3 +21,18 @@ tta|将原始预测与增强预测对齐后取平均。默认使用 2D，可指�
 vote|沿第 0 维对非负 int64 类别编号多数投票。票数相同时选最小编号。|Vote across dimension zero using nonnegative int64 labels. Ties select the smallest ID.
 [utils] 通用工具|Utilities|从 .env 加载环境变量|Load environment variables from .env|wrench
 activate_env|将 .env 中的赋值写入当前进程。默认保留已有变量，日志只显示文件名和数量。|Load assignments into the current process. Keep existing variables by default and log only the filename and counts.
+[dicom] 医学影像|DICOM|窗宽窗位、HU、空间采样和格式转换|Windowing, HU, spatial sampling and conversion|image
+apply_window|对 HU 等数值应用 DICOM LINEAR 窗。多个预设中每次选择一组窗位和窗宽。需要 dicom 扩展。|Apply one DICOM LINEAR window to modality values such as HU. Requires the dicom extra.
+to_hu|对常规 CT 像素做线性校准。仅支持统一的斜率和截距。|Calibrate conventional CT pixels with one slope and intercept.
+resample|按目标间距重采样，保留原点和方向。分割标签请启用 is_mask。|Change sampling intervals while retaining origin and direction. Enable is_mask for labels.
+dicom_to_nifti|将规则排列的单帧切片按空间顺序写入 NIfTI。|Write regularly spaced single-frame slices to NIfTI in spatial order.
+anonymize|递归移除常见身份字段和私有标签。仅做部分元数据清理，分享前仍须检查像素、叠加层、剩余文本和其他标识。|Remove common identifiers and private tags recursively. This is partial metadata redaction. Review pixels, overlays, remaining text and identifiers before sharing.
+get_spacing|读取物理采样间距，以 x、y、z 顺序返回。|Read physical sampling intervals in x, y, z order.
+convert_monochrome|在调窗后统一灰度显示方向，零值对应黑色。|Standardize windowed grayscale display so that zero represents black.
+extract_slices|按数组轴选择切片，保持其余轴的顺序，不做解剖方向校正。|Select slices by array axis without anatomical reorientation.
+[wsi] 全切片影像|Whole-slide imaging|缩略图、物理分辨率、切块与注意力热图|Thumbnails, resolution, patches and attention maps|grid
+get_thumbnail|按原图比例生成缩略图，不放大。需要 wsi 扩展。|Generate an aspect-preserving thumbnail without upscaling. Requires the wsi extra.
+get_mpp|从切片元数据读取原始层的物理分辨率。|Read the level-zero physical resolution from slide metadata.
+extract_patches|逐块读取完整图块，跳过边缘残块。|Read one full patch at a time, skipping incomplete edges.
+patch_coordinates|仅计算完整图块的左上角坐标，无需解码像素。|Calculate origins of fully contained patches without decoding pixels.
+generate_heatmap|生成 CLAM 风格注意力热图。重叠区域先取平均分，默认对分数图和着色结果做高斯模糊，再叠加到缩略图。|Render a CLAM-style attention map. Average overlaps, then apply Gaussian blur to scores and colors by default before blending with the thumbnail.

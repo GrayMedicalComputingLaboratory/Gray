@@ -113,6 +113,9 @@
       <div class="entries">
         <div class="row {{ domain }}"><i>{{ icon(module.icon) }}</i><h1>{{ domain }}</h1></div>
         <p class="lead">{{ t(*module.summary) }}</p>
+        {% if domain in ('dicom', 'wsi') %}
+        <p>{{ t('在源码根目录安装可选依赖','Install optional dependencies from the repository root') }} <code>pip install ".[{{ domain }}]"</code></p>
+        {% endif %}
         <p class="project-info">{{ t('由 GrayMedicalImagingLabtory 开发 · 框架仍在完善中','Developed by GrayMedicalImagingLabtory · In active development') }}</p>
         <details class="jump"><summary>{{ t('本页目录','On this page') }} · {{ module.entries|length }}</summary>
           {% for item in module.entries.values() %}<a href="#{{ item.id }}">{{ item.name }}</a>{% endfor %}

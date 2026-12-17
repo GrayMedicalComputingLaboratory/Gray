@@ -27,3 +27,5 @@ nav:
       - callbacks: api/callbacks.md
       - inference: api/inference.md
       - utils: api/utils.md
+      - dicom: api/dicom.md
+      - wsi: api/wsi.md
