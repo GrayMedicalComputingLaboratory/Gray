@@ -38,33 +38,7 @@ with TemporaryDirectory() as tmp:
     assert (saved / "train.py").is_file()
 ```
 
-::: grayai.utils.log_config
-    options:
-      show_root_heading: true
-      show_source: false
-      inherited_members: false
-      members: false
-
-```python
-from pathlib import Path
-from tempfile import TemporaryDirectory
-from grayai.utils import log_config
-
-with TemporaryDirectory() as tmp:
-    config = Path(tmp)
-    (config / "model.json").write_text('{"depth": 50}', encoding="utf-8")
-    (config / "train.yaml").write_text("train:\n  epochs: 20", encoding="utf-8")
-    log_config(config)
-    log_config(config / "train.yaml")
-
-log_config({
-    "data": {"batch_size": 128, "columns": {"fold": None}},
-    "model": {"_target_": "timm.create_model", "pretrained": False},
-    "fold": 1,
-})
-```
-
-::: grayai.utils.parse_args
+::: grayai.utils.resolve_jupyter_args
     options:
       show_root_heading: true
       show_source: false
@@ -73,13 +47,13 @@ log_config({
 
 ```python
 import argparse
-from grayai.utils import parse_args
+from grayai.utils import resolve_jupyter_args
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--epochs", type=int, default=20)
-args = parse_args(parser)
+args = resolve_jupyter_args(parser)
 print(args.epochs)
-assert parse_args(parser, ["--epochs", "5"]).epochs == 5
+assert resolve_jupyter_args(parser, ["--epochs", "5"]).epochs == 5
 ```
 
 ::: grayai.utils.load_weights

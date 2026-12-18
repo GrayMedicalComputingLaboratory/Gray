@@ -17,6 +17,7 @@ SaveCheckpoint.save|本次写入的路径字典。包含 last，成绩改善时�
 SaveCheckpoint.state_dict|含 mode、best_score 和 best_epoch 的字典。
 SaveCheckpoint.load_state_dict|无返回值。只恢复最佳分数与轮次，模型和优化器需分别恢复。
 RichModelSummary.show|无返回值。打印分层参数表和总参数量，同步到已配置的任务日志。
+load_config|无返回值。只在展示时遮蔽常见密钥字段。文件类型不受支持或目录中没有配置时引发 ValueError。
 ProgressBar.step|无返回值。启用时更新显示的计数。
 ProgressBar.close|无返回值。停止运行中的手动进度显示。
 ProgressBar.display|上下文内返回当前进度条。退出时恢复日志过滤器。
@@ -51,13 +52,13 @@ get_mpp|每像素微米数 (x, y)。元数据缺失或无效时抛出 ValueError
 extract_patches|每次返回原始层坐标 (x, y) 和对应的 RGB Pillow 图块。
 patch_coordinates|按行依次返回原始层左上角坐标 (x, y)，跳过边缘残块。
 generate_heatmap|RGB Pillow 热图。重叠区取均值，未覆盖区域保留原图。
+OOF.__call__|写入 oof.csv 和 oof_summary.csv 后返回当前全部折的 OOFResult。summary 只控制是否打印。
 OOF.update|无返回值。按传入顺序保存脱离计算图的 CPU 副本，保留张量的数据类型。
 OOF.compute|按收集顺序返回 OOFResult，含 CPU 张量 preds、folds 和可选的 targets，以及可选的编号列表 ids。未传入的字段为 None。空集合会引发 ValueError。
 OOF.save|返回 CSV 文件路径，每行一个样本，包含可选的 id、折号 fold、可选的 target 和预测 pred。仅支持 (N,) 和 (N, C) 张量，多列时列名带编号。空间预测请用 compute() 获取。
 OOF.reset|无返回值。清空已收集的数据，保留 summary 设置，已返回的结果不受影响。
 snapshot|保留原目录结构的绝对路径。首次保存到 snapshot，重复调用依次创建 snapshot-2 等目录。原样复制文件，分享前请检查内嵌密钥和 Notebook 输出。
-log_config|无返回值。只在展示时遮蔽常见密钥字段。文件类型不受支持或目录中没有配置时引发 ValueError。
-parse_args|解析后的 argparse.Namespace。非法参数或缺少必填参数时沿用原解析器的处理方式，不修改 sys.argv。
+resolve_jupyter_args|解析后的 argparse.Namespace。非法参数或缺少必填参数时沿用原解析器的处理方式，不修改 sys.argv。
 load_weights|返回字典，分别列出缺失键 missing、多余键 unexpected 和形状不匹配的键 mismatched。没有可加载的权重时抛出异常。
 resume_training|返回已保存轮次加一。仅恢复传入的组件，请求的状态缺失时在加载模型前抛出 ValueError。
 get_environment_info|可序列化为 JSON 的字典，包括操作系统、CPU 架构与逻辑核心数、Python、GrayAI、PyTorch、CUDA、cuDNN 版本以及可见 GPU 的名称和显存字节数。无可用 CUDA 设备时 GPU 列表为空。

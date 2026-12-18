@@ -1,5 +1,6 @@
-"""Short import for the training progress bar."""
+"""Short imports for training displays."""
 
 from .callbacks import ProgressBar as progress_bar
+from .callbacks import load_config
 
-__all__ = ["progress_bar"]
+__all__ = ["load_config", "progress_bar"]

@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from grayai.utils import parse_args
+from grayai.utils import resolve_jupyter_args
 
 
 def test_kernel_arguments(monkeypatch):
@@ -14,12 +14,12 @@ def test_kernel_arguments(monkeypatch):
     monkeypatch.setattr(sys, "argv", argv.copy())
     parser = argparse.ArgumentParser()
     parser.add_argument("--epochs", type=int, default=3)
-    assert parse_args(parser).epochs == 3
-    assert parse_args(parser, ["--epochs", "5"]).epochs == 5
+    assert resolve_jupyter_args(parser).epochs == 3
+    assert resolve_jupyter_args(parser, ["--epochs", "5"]).epochs == 5
     assert sys.argv == argv
     parser.add_argument("--data", required=True)
     with pytest.raises(SystemExit):
-        parse_args(parser)
+        resolve_jupyter_args(parser)
 
 
 @pytest.mark.parametrize("ipython", [None, SimpleNamespace(get_ipython=lambda: object())])
@@ -28,7 +28,7 @@ def test_script_and_terminal(monkeypatch, ipython):
     monkeypatch.setattr(sys, "argv", ["run.py", "--epochs", "6"])
     parser = argparse.ArgumentParser()
     parser.add_argument("--epochs", type=int, default=3)
-    assert parse_args(parser).epochs == 6
-    assert parse_args(parser, []).epochs == 3
+    assert resolve_jupyter_args(parser).epochs == 6
+    assert resolve_jupyter_args(parser, []).epochs == 3
     with pytest.raises(SystemExit):
-        parse_args(parser, ["--epocs", "7"])
+        resolve_jupyter_args(parser, ["--epocs", "7"])

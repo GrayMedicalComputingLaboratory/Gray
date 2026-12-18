@@ -3,8 +3,12 @@
 from __future__ import annotations
 
 import csv
+import math
 from collections.abc import Sequence
 from pathlib import Path
+from shutil import copyfile
+from statistics import mean, pstdev
+from tempfile import TemporaryDirectory
 from typing import NamedTuple
 
 import torch
@@ -22,12 +26,90 @@ class OOF:
     """Collect predictions from each fold's best model in update order.
 
     Args:
-        summary: Print validation counts per fold and the total on compute(). Default False.
+        output_dir: Destination for oof.csv and oof_summary.csv when calling the instance.
+            Defaults to the current directory. Each instance starts a new collection.
+        summary: On direct calls and compute(), print counts, fold scores and losses,
+            and their unweighted mean and population standard deviation. Missing values
+            are excluded independently for each column. Default False.
     """
 
-    def __init__(self, *, summary: bool = False) -> None:
+    def __init__(self, output_dir: str | Path = ".", *, summary: bool = False) -> None:
+        self.output_dir = Path(output_dir)
         self.summary = summary
         self._parts: list[OOFResult] = []
+        self._scores: dict[int, float] = {}
+        self._losses: dict[int, float] = {}
+
+    def __call__(
+        self,
+        fold: int,
+        logits: Tensor,
+        targets: Tensor | None = None,
+        ids: Sequence[str | int] | None = None,
+        *,
+        score: float | Tensor | None = None,
+        loss: float | Tensor | None = None,
+    ) -> OOFResult:
+        """Save all collected predictions and fold statistics after one complete fold.
+
+        Args:
+            fold: Nonnegative fold number. Calling again replaces that fold in full.
+            logits: Held-out predictions of shape (N,) or (N, C), saved as supplied.
+            targets: Optional targets of shape (N,) or (N, C) in prediction order.
+            ids: Optional sequence of N sample identifiers in prediction order.
+            score: Optional finite scalar score for this fold.
+            loss: Optional finite scalar loss for this fold.
+
+        Returns:
+            Cumulative OOFResult after writing oof.csv and oof_summary.csv.
+            The summary flag controls console output only.
+        """
+        _validate_fold(fold)
+        # Stage a new collection without copying tensors from the other folds.
+        pending = OOF(self.output_dir)
+        pending._parts = [part for part in self._parts if part.folds[0].item() != fold]
+        pending._scores = self._scores.copy()
+        pending._losses = self._losses.copy()
+        pending._scores.pop(fold, None)
+        pending._losses.pop(fold, None)
+        pending.update(fold, logits, targets, ids, score=score, loss=loss)
+        result = pending.compute()
+        report = _summary(result.folds, pending._scores, pending._losses)
+        pending._save_files(report)
+        self._parts = pending._parts
+        self._scores = pending._scores
+        self._losses = pending._losses
+        if self.summary:
+            _show(report)
+        return result
+
+    def _save_files(self, report: _Report) -> None:
+        self.output_dir.mkdir(parents=True, exist_ok=True)
+        predictions = self.output_dir / "oof.csv"
+        summary = self.output_dir / "oof_summary.csv"
+        with TemporaryDirectory(dir=self.output_dir, prefix=".oof-") as tmp:
+            staged = Path(tmp)
+            samples = self.save(staged / predictions.name)
+            stats = staged / summary.name
+            with stats.open("w", newline="", encoding="utf-8") as file:
+                writer = csv.writer(file)
+                writer.writerow([name.lower() for name in report.headers])
+                writer.writerows(report.rows)
+                writer.writerows(report.stats)
+                writer.writerow(["Total", report.total, *([""] * (len(report.headers) - 2))])
+
+            backup = staged / "previous.csv"
+            if summary.is_file():
+                copyfile(summary, backup)
+            stats.replace(summary)
+            try:
+                samples.replace(predictions)
+            except OSError:
+                if backup.exists():
+                    backup.replace(summary)
+                else:
+                    summary.unlink()
+                raise
 
     def update(
         self,
@@ -35,20 +117,26 @@ class OOF:
         preds: Tensor,
         targets: Tensor | None = None,
         ids: Sequence[str | int] | None = None,
+        *,
+        score: float | Tensor | None = None,
+        loss: float | Tensor | None = None,
     ) -> None:
-        """Append a validation fold or batch. Use the same optional fields on every call.
+        """Append a validation fold or batch. Keep targets and IDs consistent across calls.
 
         Args:
             fold: Nonnegative fold number. Multiple batches may share a fold number.
             preds: Tensor of shape (N, ...) with one prediction per held-out sample.
             targets: Optional tensor of shape (N, ...) in prediction order.
             ids: Optional sequence of N sample identifiers in prediction order.
+            score: Optional finite scalar score for the entire validation fold. Supply
+                once per fold, even when adding predictions in batches.
+            loss: Optional finite scalar loss for the entire validation fold. Conflicting
+                scores or losses for the same fold raise ValueError.
 
         Returns:
             None. Stores detached CPU copies, preserving input order and tensor dtypes.
         """
-        if isinstance(fold, bool) or not isinstance(fold, int) or fold < 0:
-            raise ValueError("fold must be a nonnegative integer")
+        _validate_fold(fold)
         if not isinstance(preds, Tensor) or preds.ndim == 0 or not preds.numel():
             raise ValueError("preds must be a nonempty tensor with a sample dimension")
         n = len(preds)
@@ -75,6 +163,8 @@ class OOF:
                     and (old.shape[1:] != new.shape[1:] or old.dtype != new.dtype)
                 ):
                     raise ValueError(f"{name} must keep the same trailing shape and dtype")
+        fold_score = _fold_value("score", score, fold, self._scores)
+        fold_loss = _fold_value("loss", loss, fold, self._losses)
         self._parts.append(
             OOFResult(
                 preds.detach().to("cpu", copy=True),
@@ -83,6 +173,10 @@ class OOF:
                 list(ids) if ids is not None else None,
             )
         )
+        if fold_score is not None:
+            self._scores[fold] = fold_score
+        if fold_loss is not None:
+            self._losses[fold] = fold_loss
 
     def compute(self) -> OOFResult:
         """Combine the collected batches without clearing them.
@@ -98,7 +192,7 @@ class OOF:
         targets = [p.targets for p in self._parts if p.targets is not None]
         ids = [i for p in self._parts if p.ids is not None for i in p.ids]
         if self.summary:
-            _show(folds)
+            _show(_summary(folds, self._scores, self._losses))
         return OOFResult(preds, folds, torch.cat(targets) if targets else None, ids or None)
 
     def save(self, path: str | Path) -> Path:
@@ -143,25 +237,74 @@ class OOF:
             None. Keeps the summary setting and leaves previous results untouched.
         """
         self._parts.clear()
+        self._scores.clear()
+        self._losses.clear()
 
 
-def _show(folds: Tensor) -> None:
+def _validate_fold(fold: int) -> None:
+    if isinstance(fold, bool) or not isinstance(fold, int) or fold < 0:
+        raise ValueError("fold must be a nonnegative integer")
+
+
+def _fold_value(
+    name: str, value: float | Tensor | None, fold: int, previous: dict[int, float]
+) -> float | None:
+    if value is None:
+        return None
+    if isinstance(value, Tensor):
+        if value.numel() != 1:
+            raise ValueError(f"{name} must be a finite scalar")
+        value = value.item()
+    if isinstance(value, (bool, str, bytes, complex)) or not math.isfinite(value):
+        raise ValueError(f"{name} must be a finite scalar")
+    if fold in previous and previous[fold] != value:
+        raise ValueError(f"conflicting {name} for fold {fold}")
+    return float(value)
+
+
+class _Report(NamedTuple):
+    headers: list[str]
+    rows: list[list[str | float | None]]
+    stats: list[list[str | float | None]]
+    total: int
+
+
+def _summary(folds: Tensor, scores: dict[int, float], losses: dict[int, float]) -> _Report:
     labels, counts = torch.unique(folds, sorted=True, return_counts=True)
-    rows = list(zip(labels.tolist(), counts.tolist(), strict=True))
+    metrics = {key: data for key, data in (("Score", scores), ("Loss", losses)) if data}
+    headers = ["Fold", "Validation", *metrics]
+    rows: list[list[str | float | None]] = []
+    for fold, count in zip(labels.tolist(), counts.tolist(), strict=True):
+        rows.append([str(fold), str(count), *(data.get(fold) for data in metrics.values())])
+    stats: list[list[str | float | None]] = []
+    if metrics:
+        stats = [
+            ["Mean", "", *(mean(data.values()) for data in metrics.values())],
+            ["Std", "", *(pstdev(data.values()) for data in metrics.values())],
+        ]
+    return _Report(headers, rows, stats, len(folds))
+
+
+def _show(report: _Report) -> None:
+    def display(row: list[str | float | None]) -> list[str]:
+        return [v if isinstance(v, str) else "-" if v is None else f"{v:.4f}" for v in row]
+
     try:
         from rich import get_console
         from rich.table import Table
     except ImportError:
-        print("OOF | Fold | Validation")
-        for label, count in rows:
-            print(f"    | {label} | {count}")
-        print(f"Total validation samples: {len(folds)}")
+        print("OOF | " + " | ".join(report.headers))
+        for row in report.rows + report.stats:
+            print("    | " + " | ".join(display(row)))
+        print(f"Total validation samples: {report.total}")
         return
     table = Table(title="OOF", header_style="bold bright_cyan")
-    table.add_column("Fold")
-    table.add_column("Validation", justify="right")
-    for label, count in rows:
-        table.add_row(str(label), str(count))
+    for header in report.headers:
+        table.add_column(header, justify="left" if header == "Fold" else "right")
+    for row in report.rows:
+        table.add_row(*display(row))
     table.add_section()
-    table.add_row("Total", str(len(folds)), style="bold bright_yellow")
+    for row in report.stats:
+        table.add_row(*display(row), style="bold cyan")
+    table.add_row("Total", str(report.total), style="bold bright_yellow")
     get_console().print(table)

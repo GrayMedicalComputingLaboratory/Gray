@@ -89,6 +89,32 @@ for epoch, loss in enumerate([0.40, 0.32, 0.35, 0.37], start=1):
         break
 ```
 
+::: grayai.callbacks.load_config
+    options:
+      show_root_heading: true
+      show_source: false
+      inherited_members: false
+      members: false
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from grayai.callbacks import load_config
+
+with TemporaryDirectory() as tmp:
+    config = Path(tmp)
+    (config / "model.json").write_text('{"depth": 50}', encoding="utf-8")
+    (config / "train.yaml").write_text("train:\n  epochs: 20", encoding="utf-8")
+    load_config(config)
+    load_config(config / "train.yaml")
+
+load_config({
+    "data": {"batch_size": 128, "columns": {"fold": None}},
+    "model": {"_target_": "timm.create_model", "pretrained": False},
+    "fold": 1,
+})
+```
+
 ::: grayai.callbacks.ProgressBar
     options:
       show_root_heading: true

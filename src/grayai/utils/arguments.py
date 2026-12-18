@@ -7,7 +7,7 @@ from argparse import ArgumentParser, Namespace
 from collections.abc import Sequence
 
 
-def parse_args(parser: ArgumentParser, args: Sequence[str] | None = None) -> Namespace:
+def resolve_jupyter_args(parser: ArgumentParser, args: Sequence[str] | None = None) -> Namespace:
     """Parse script arguments or use parser defaults in an IPython kernel.
 
     Args:

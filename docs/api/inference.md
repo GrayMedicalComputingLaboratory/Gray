@@ -125,14 +125,17 @@ from grayai.inference import OOF, predict_batch
 
 def valid_one_epoch(model, x, y):
     preds = predict_batch(model.eval(), x)
-    return -(preds - y).abs().mean().item()
+    error = preds - y
+    score = -error.abs().mean().item()
+    loss = error.square().mean().item()
+    return score, loss, preds, y
 
 
 x = torch.arange(4.0).reshape(-1, 1)
 y = 2 * x
-oof = OOF(summary=True)
 
 with TemporaryDirectory() as tmp:
+    oof = OOF(output_dir=tmp, summary=True)
     for fold, ids in enumerate(([0, 2], [1, 3]), start=1):
         train_ids = [i for i in range(len(x)) if i not in ids]
         model = torch.nn.Linear(1, 1)
@@ -146,15 +149,15 @@ with TemporaryDirectory() as tmp:
             loss = (model(x[train_ids]) - y[train_ids]).square().mean()
             loss.backward()
             optimizer.step()
-            score = valid_one_epoch(model, x[ids], y[ids])
+            score, _, _, _ = valid_one_epoch(model, x[ids], y[ids])
             checkpoint.save(model, epoch=epoch, score=score)
 
         model.load_state_dict(torch.load(directory / "best.pt", weights_only=True))
-        preds = predict_batch(model.eval(), x[ids])
-        oof.update(fold=fold, preds=preds, targets=y[ids], ids=ids)
+        score, loss, logits, targets = valid_one_epoch(model, x[ids], y[ids])
+        result = oof(fold, logits, targets, score=score, loss=loss, ids=ids)
 
-    result = oof.compute()
     assert result.ids == [0, 2, 1, 3]
     assert result.folds.tolist() == [1, 1, 2, 2]
-    oof.save(Path(tmp) / "oof.csv")
+    assert (Path(tmp) / "oof.csv").is_file()
+    assert (Path(tmp) / "oof_summary.csv").is_file()
 ```

@@ -2,6 +2,13 @@
 
 <!-- towncrier release notes start -->
 
+## 0.13.0
+
+- Call `oof(fold, logits, targets, score=score, loss=loss)` after validating each fold's best checkpoint. Save cumulative predictions to `oof.csv` and fold counts, scores, losses, means and population standard deviations to `oof_summary.csv`. Repeating a fold replaces its rows. The batch API remains available.
+- **Breaking change** — Replace `from grayai.utils import log_config` with `from grayai.callbacks import load_config`. The short import `from grayai.callback import load_config` also works. The terminal shows the colored CONFIG tree and Hydra file logs receive plain text.
+- **Breaking change** — Replace `from grayai.utils import parse_args` with `from grayai.utils import resolve_jupyter_args`. Script and notebook argument handling is unchanged.
+- Update the English and Chinese READMEs and API examples.
+
 ## 0.12.1
 
 - Show a `CONFIG` tree with one branch per top-level setting in `log_config()`. Nested values use highlighted YAML in input order. INFO logs retain plain text and common credential fields stay masked.

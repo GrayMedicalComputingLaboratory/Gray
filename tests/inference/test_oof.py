@@ -65,11 +65,14 @@ def test_plain_summary(monkeypatch, capsys):
 
     monkeypatch.setattr(builtins, "__import__", no_rich)
     oof = OOF(summary=True)
-    for fold in (2, 1, 2):
-        oof.update(fold, torch.ones(1))
+    oof.update(2, torch.ones(1), score=0.9, loss=0.1)
+    oof.update(1, torch.ones(1), score=0.7, loss=0.5)
+    oof.update(2, torch.ones(1))
     assert oof.compute().folds.tolist() == [2, 1, 2]
     out = capsys.readouterr().out
-    assert "1 | 1" in out and "2 | 2" in out and "Total validation samples: 3" in out
+    assert "1 | 1 | 0.7000 | 0.5000" in out and "2 | 2 | 0.9000 | 0.1000" in out
+    assert "Mean |  | 0.8000 | 0.3000" in out and "Std |  | 0.1000 | 0.2000" in out
+    assert "Total validation samples: 3" in out
 
 
 def test_spatial(tmp_path):
@@ -108,3 +111,107 @@ def test_failed_update_keeps_previous_results():
         with pytest.raises(ValueError):
             oof.update(2, preds, targets)
     assert oof.compute().folds.tolist() == [1, 1]
+
+
+def test_fold_metrics_and_csv(tmp_path, capsys):
+    oof = OOF(summary=True)
+    oof.update(3, torch.ones(2), score=torch.tensor(0.75, requires_grad=True), loss=0.5)
+    oof.update(3, torch.ones(1), score=0.75)
+    oof.update(1, torch.ones(1), score=0.25, loss=torch.tensor(0.25))
+    result = oof.compute()
+    assert result.folds.tolist() == [3, 3, 3, 1]
+    out = capsys.readouterr().out
+    assert "Score" in out and "Loss" in out
+    mean_row = next(line for line in out.splitlines() if "Mean" in line)
+    std_row = next(line for line in out.splitlines() if "Std" in line)
+    assert "0.5000" in mean_row and "0.3750" in mean_row
+    assert "0.2500" in std_row and "0.1250" in std_row
+    path = oof.save(tmp_path / "oof.csv")
+    assert path.read_text().splitlines()[0] == "fold,pred"
+    oof.reset()
+    oof.update(3, torch.ones(1), loss=0.75)
+    oof.update(4, torch.ones(1))
+    oof.compute()
+    out = capsys.readouterr().out
+    assert "Score" not in out and "Loss" in out
+    assert out.count("0.7500") == 2 and "0.0000" in out
+
+
+@pytest.mark.parametrize("bad", [True, float("inf"), float("nan"), torch.ones(2)])
+def test_invalid_fold_metric(bad):
+    oof = OOF()
+    with pytest.raises(ValueError, match="score"):
+        oof.update(1, torch.ones(1), score=bad)
+    oof.update(1, torch.ones(1), loss=0.25)
+    with pytest.raises(ValueError, match="conflicting loss"):
+        oof.update(1, torch.ones(1), score=0.5, loss=0.1)
+    oof.update(1, torch.ones(1), score=0.75)
+    assert oof.compute().folds.tolist() == [1, 1]
+
+
+def test_callable_saves_each_fold(tmp_path, capsys):
+    folder = tmp_path / "run"
+    oof = OOF(output_dir=folder, summary=True)
+    logits = torch.tensor([0.75, 0.25])
+    targets = torch.tensor([1, 0])
+    oof(2, logits, targets, score=0.75, loss=0.5)
+    predictions = folder / "oof.csv"
+    summary = folder / "oof_summary.csv"
+    assert predictions.read_text().splitlines() == ["fold,target,pred", "2,1,0.75", "2,0,0.25"]
+    assert summary.read_text().splitlines()[-1] == "Total,2,,"
+    assert capsys.readouterr().out.count("Mean") == 1
+
+    result = oof(1, logits[:1], targets[:1], score=0.25, loss=0.25)
+    assert result.folds.tolist() == [2, 2, 1]
+    assert predictions.read_text().splitlines()[-1] == "1,1,0.75"
+    assert summary.read_text().splitlines() == [
+        "fold,validation,score,loss",
+        "1,1,0.25,0.25",
+        "2,2,0.75,0.5",
+        "Mean,,0.5,0.375",
+        "Std,,0.25,0.125",
+        "Total,3,,",
+    ]
+    assert capsys.readouterr().out.count("Mean") == 1
+    result = oof(2, logits[1:], targets[1:], score=0.5)
+    assert result.folds.tolist() == [1, 2]
+    assert "2,1,0.5," in summary.read_text()
+    assert len(predictions.read_text().splitlines()) == 3
+
+
+def test_callable_defaults(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    oof = OOF()
+    oof(0, torch.tensor([[1.0, -2.0]]), ids=["case"])
+    assert (tmp_path / "oof.csv").read_text().splitlines() == [
+        "id,fold,pred_0,pred_1",
+        "case,0,1.0,-2.0",
+    ]
+    assert (tmp_path / "oof_summary.csv").read_text().splitlines() == [
+        "fold,validation",
+        "0,1",
+        "Total,1",
+    ]
+    assert capsys.readouterr().out == ""
+
+
+def test_callable_failed_save_keeps_previous_fold(tmp_path, monkeypatch):
+    oof = OOF(tmp_path)
+    oof(1, torch.ones(1), score=0.5)
+    original = {p.name: p.read_bytes() for p in tmp_path.iterdir()}
+    with pytest.raises(ValueError, match="CSV"):
+        oof(1, torch.ones(2, 2, 3))
+    with pytest.raises(ValueError, match="score"):
+        oof(1, torch.ones(2), score=float("nan"))
+    replace = type(tmp_path).replace
+
+    def fail_predictions(path, target):
+        if target.name == "oof.csv":
+            raise PermissionError("locked")
+        return replace(path, target)
+
+    monkeypatch.setattr(type(tmp_path), "replace", fail_predictions)
+    with pytest.raises(PermissionError, match="locked"):
+        oof(2, torch.ones(2), score=0.75)
+    assert oof.compute().folds.tolist() == [1]
+    assert {p.name: p.read_bytes() for p in tmp_path.iterdir()} == original

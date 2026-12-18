@@ -10,6 +10,7 @@ from .logging import (
     SwanLabLogger,
     TensorBoardLogger,
     WandBLogger,
+    load_config,
 )
 from .seed import seed_everything, seed_worker
 from .swa import SWA
@@ -27,6 +28,7 @@ __all__ = [
     "TensorBoardLogger",
     "Timer",
     "WandBLogger",
+    "load_config",
     "seed_everything",
     "seed_worker",
 ]

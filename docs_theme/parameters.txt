@@ -32,6 +32,7 @@ CSVLogger.log.values SwanLabLogger.log.values TensorBoardLogger.log.values WandB
 RichModelSummary.max_depth|显示的模块层数。1 仅列出直接子模块，0 只显示总数，负数展开全部层级。|Number of module levels to display. Use 1 for direct children, 0 for the total alone, or a negative value for all levels.
 RichModelSummary.console|用于显示表格的 Rich Console。省略时使用 Rich 默认控制台。|Rich Console for the table. Omit to use the default Rich console.
 RichModelSummary.show.model|要统计的 PyTorch 模型。每行包含该模块及其子模块的参数，统计时无需执行前向传播。|PyTorch model to inspect. Each row includes the module’s descendants. No forward pass is needed.
+load_config.config|字典、argparse.Namespace、UTF-8 编码的 JSON、YAML、YML 文件或配置文件夹。递归读取目录，YAML 使用 safe_load。|Mapping, argparse.Namespace, UTF-8 JSON, YAML or YML file or directory. Reads directories recursively and parses YAML with safe_load.
 ProgressBar.total|手动调用 step 时的总工作量。未知时用 None 隐藏百分比。|Total units for manual step calls. Use None to hide the percentage for an unknown total.
 ProgressBar.enabled|控制进度条和汇总信息的显示。关闭时无需加载 Rich。|Enable progress and summary output. Disabling it avoids loading Rich.
 ProgressBar.objective|以红色突出显示的目标指标名。设为 None 关闭该高亮。|Metric name to highlight in red. Use None to disable this emphasis.
@@ -112,17 +113,25 @@ generate_heatmap.blur|默认开启。设为 False 可查看未平滑的图块分
 generate_heatmap.alpha|热图不透明度，0 仅显示原图，1 完全着色。|Opacity from zero (slide only) to one (full color).
 generate_heatmap.cmap|Matplotlib 色图名称，默认 coolwarm。|Matplotlib colormap name, default coolwarm.
 generate_heatmap.convert_to_percentiles|将平均秩除以图块数，分数相同的图块共享平均秩。|Divide each rank by the patch count, averaging tied ranks.
-OOF.summary|默认 False。设为 True 时，compute() 打印各折验证样本数和总数。|Set True to print validation counts by fold and the total when compute() runs. Defaults to False.
+OOF.output_dir|直接调用时写入 oof.csv 和 oof_summary.csv 的目录，默认当前目录。新实例从空集合开始并覆盖同名文件。|Directory for oof.csv and oof_summary.csv on direct calls. Defaults to the current directory. Each new instance starts empty and replaces existing files.
+OOF.summary|默认 False。开启后直接调用或执行 compute() 会显示各折样本数、总数和已提供的分数与损失。每列按折等权计算均值和总体标准差，忽略缺失值。|Default False. Print fold counts, total samples and supplied scores and losses on direct calls or compute(). Mean and population standard deviation give equal weight to each fold with a value in that column.
+OOF.__call__.fold|整折的非负整数编号。重复调用同一折会替换该折全部样本和指标。|Nonnegative fold ID. A repeated call replaces all samples and metrics for that fold.
+OOF.__call__.logits|形状为 (N,) 或 (N, C) 的整折验证预测，按原值保存。|Predictions for the entire fold with shape (N,) or (N, C), saved as supplied.
+OOF.__call__.targets|可选的整折标签，形状为 (N,) 或 (N, C)，按预测顺序排列。|Optional targets of shape (N,) or (N, C) in prediction order.
+OOF.__call__.ids|可选的 N 个字符串或整数样本编号，与预测顺序一致。|Optional sequence of N string or integer IDs in prediction order.
+OOF.__call__.score|可选的整折验证分数，须为有限数值或单元素张量。|Optional finite score for this fold as a number or single-element tensor.
+OOF.__call__.loss|可选的整折验证损失，须为有限数值或单元素张量。|Optional finite loss for this fold as a number or single-element tensor.
 OOF.update.fold|当前批次所属的非负整数折号，如 1。同一折可以分多批传入。|Nonnegative integer identifying this batch's fold, such as 1. Multiple batches can share a fold.
 OOF.update.preds|形状为 (N, …) 的验证集预测张量，每个样本一行。各批次的非样本维度和数据类型须一致。|Held-out predictions of shape (N, ...), one row per sample. Keep the trailing dimensions and dtype consistent across batches.
 OOF.update.targets|可选真实标签张量，形状为 (N, …)，顺序与预测一致。若提供，每批都须提供并保持非样本维度和数据类型一致。|Optional targets of shape (N, ...) in prediction order. If used, supply them for every batch with consistent trailing dimensions and dtype.
 OOF.update.ids|可选的 N 个字符串或整数样本编号，与预测顺序一致。若提供，每批都须提供。|Optional list of N string or integer sample IDs in prediction order. If used, supply IDs for every batch.
+OOF.update.score|可选的整折验证分数，须为有限数值或单元素张量。分批收集时只需传一次。|Optional finite score for the entire fold, as a number or single-element tensor. Supply once per fold when collecting batches.
+OOF.update.loss|可选的整折验证损失，须为有限数值或单元素张量。同一折重复提供不同的分数或损失会引发 ValueError。|Optional finite loss for the entire fold, as a number or single-element tensor. Conflicting scores or losses for one fold raise ValueError.
 OOF.save.path|输出 CSV 文件路径。自动创建父目录，已有文件会被覆盖。|Destination CSV path. Creates parent directories and replaces existing contents.
 snapshot.source|本地项目目录。复制 Python、Notebook、脚本、原生源码、JSON、YAML、TOML、INI、CFG、文本、Markdown 和锁文件。|Local project folder. Includes Python, notebooks, scripts, native sources, JSON, YAML, TOML, INI, CFG, text, Markdown and lock files.
 snapshot.output_dir|快照的父目录。建议指定独立输出子目录。跳过该子目录、隐藏项、符号链接、常见缓存和旧快照。|Parent directory for snapshots. Use a dedicated output subdirectory. That subdirectory, hidden entries, symlinks, common caches and prior snapshots are skipped.
-log_config.config|字典、argparse.Namespace、UTF-8 编码的 JSON、YAML、YML 文件或配置文件夹。递归读取目录，YAML 使用 safe_load。|Mapping, argparse.Namespace, UTF-8 JSON, YAML or YML file or directory. Reads directories recursively and parses YAML with safe_load.
-parse_args.parser|已通过 add_argument 定义好参数的 argparse.ArgumentParser。|An argparse.ArgumentParser configured with add_argument.
-parse_args.args|可选参数列表，不包含程序名。默认在 Jupyter 内核使用空列表，在普通脚本读取命令行。|Optional argument list without a program name. Defaults to an empty list in Jupyter kernels or command-line arguments in scripts.
+resolve_jupyter_args.parser|已通过 add_argument 定义好参数的 argparse.ArgumentParser。|An argparse.ArgumentParser configured with add_argument.
+resolve_jupyter_args.args|可选参数列表，不包含程序名。默认在 Jupyter 内核使用空列表，在普通脚本读取命令行。|Optional argument list without a program name. Defaults to an empty list in Jupyter kernels or command-line arguments in scripts.
 load_weights.model|待更新的模型，保留原设备和训练模式。|Model to update in place without changing device or training mode.
 load_weights.source|权重文件路径或字典。支持裸权重及 model、state_dict、model_state_dict 字段。文件以 weights_only=True 读到 CPU。|File path or mapping with raw weights or a model, state_dict or model_state_dict entry. Files load on CPU with weights_only=True.
 load_weights.strict|默认严格匹配。False 允许多余或缺少的键，并跳过形状不符的权重。|Require an exact match by default. False allows extra or missing keys and skips incompatible shapes.
