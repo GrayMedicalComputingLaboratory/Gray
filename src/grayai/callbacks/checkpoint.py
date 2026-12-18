@@ -22,7 +22,8 @@ class SaveCheckpoint:
     Args:
         directory: Dedicated output directory for one training run.
         mode: Maximize the score by default. Use "min" for loss. Ties keep the earlier best.
-        format: pt for weights, ckpt for training state, torchscript for inference.
+        format: "pt" and "pkl" both save model.state_dict() with torch.save.
+            Use "ckpt" for training state or "torchscript" for inference.
         save_strategy: "best_last" keeps two files. "all" also keeps each epoch.
     """
 
@@ -31,13 +32,13 @@ class SaveCheckpoint:
         directory: str | Path,
         *,
         mode: Literal["min", "max"] = "max",
-        format: Literal["pt", "ckpt", "torchscript"] = "pt",
+        format: Literal["pt", "pkl", "ckpt", "torchscript"] = "pt",
         save_strategy: Literal["best_last", "all"] = "best_last",
     ) -> None:
         if mode not in ("min", "max"):
             raise ValueError("mode must be min or max")
-        if format not in ("pt", "ckpt", "torchscript"):
-            raise ValueError("format must be pt, ckpt or torchscript")
+        if format not in ("pt", "pkl", "ckpt", "torchscript"):
+            raise ValueError("format must be pt, pkl, ckpt or torchscript")
         self.directory = Path(directory)
         self.mode = mode
         self.format = format
@@ -105,7 +106,7 @@ class SaveCheckpoint:
             if self.format == "torchscript":
                 scripted = torch.jit.script(deepcopy(model).eval())
                 torch.jit.save(scripted, str(source))
-            elif self.format == "pt":
+            elif self.format in ("pt", "pkl"):
                 torch.save(model.state_dict(), source)
             else:
                 state = {

@@ -2,6 +2,11 @@
 
 <!-- towncrier release notes start -->
 
+## 0.13.1
+
+- Use `SaveCheckpoint(directory="outputs", format="pkl")` to write `best.pkl` and `last.pkl`. Set `save_strategy="all"` to keep each epoch too. Both `.pkl` and `.pt` store the PyTorch state dict with `torch.save` and work with `grayai.utils.load_weights`. The default remains `.pt`.
+- Update the bilingual API reference and remove the Hydra badge from the READMEs.
+
 ## 0.13.0
 
 - Call `oof(fold, logits, targets, score=score, loss=loss)` after validating each fold's best checkpoint. Save cumulative predictions to `oof.csv` and fold counts, scores, losses, means and population standard deviations to `oof_summary.csv`. Repeating a fold replaces its rows. The batch API remains available.

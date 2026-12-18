@@ -14,7 +14,6 @@
 
 <p align="center">
   <a href="https://github.com/jermmy19998/pytorch_hydra_template">Reference template</a> &nbsp;
-  <a href="https://hydra.cc/"><img alt="Hydra 1.4 RC" src="https://img.shields.io/badge/Config-Hydra_1.4_RC-89B8CD"></a>
   <a href="https://github.com/jermmy19998/pytorch_hydra_template/blob/main/.pre-commit-config.yaml"><img alt="pre-commit enabled" src="https://img.shields.io/badge/pre--commit-enabled-FAB040?logo=pre-commit"></a>
   <a href="https://github.com/jermmy19998/pytorch_hydra_template/blob/main/LICENSE"><img alt="MIT" src="https://img.shields.io/badge/License-MIT-green"></a>
 </p>
@@ -73,7 +72,7 @@ assert mask.shape == image.shape
 
 Call `ema.step()` after each successful optimizer update and `swa.step(epoch)` at the end of each epoch. You can use either independently. To resume training, use `format="ckpt"` and pass the training model to `save()` along with `ema_model=ema`, `swa_model=swa`, or both.
 
-`SaveCheckpoint` keeps `best.pt` and `last.pt` by default. Choose `save_strategy="all"` to also keep each epoch.
+`SaveCheckpoint` keeps `best.pt` and `last.pt` by default. Use `format="pkl"` to save the same PyTorch state dict as `best.pkl` and `last.pkl`. Choose `save_strategy="all"` to also keep each epoch.
 
 ## Collect out-of-fold predictions
 

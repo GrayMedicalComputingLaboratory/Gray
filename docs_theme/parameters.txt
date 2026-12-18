@@ -6,7 +6,7 @@ EarlyStopping.load_state_dict.state|由相同配置的实例通过 state_dict() 
 SaveCheckpoint.directory|本次训练独立使用的输出目录。|Dedicated output directory for this training run.
 SaveCheckpoint.mode|默认 max 保留最高分。监控损失时用 min 保留最低值。平分时保留先前的最佳模型。|The default max keeps the highest score. Use min for the lowest loss. Ties keep the earlier best.
 SaveCheckpoint.save_strategy|best_last 仅写入 best 和 last。all 还会保留每轮的 epoch-{epoch} 文件。|best_last writes only best and last. all also keeps an epoch-{epoch} file for each epoch.
-SaveCheckpoint.format|pt 保存模型权重，ckpt 保存训练状态，torchscript 导出可脚本化模型的推理副本。|pt saves a state dict, ckpt saves training state and torchscript exports a scriptable model in evaluation mode.
+SaveCheckpoint.format|pt 和 pkl 都用 torch.save 保存模型的 state_dict，仅扩展名不同。ckpt 保存训练状态，torchscript 导出可脚本化模型的推理副本。|pt and pkl both save the model state dict with torch.save and differ only in extension. ckpt saves training state and torchscript exports a scriptable model in evaluation mode.
 SaveCheckpoint.save.model|当前模型。保存 ckpt 时传入基础训练模型。|Current model. Pass the base training model for ckpt.
 SaveCheckpoint.save.epoch|非负轮次编号，用于命名和记录。|Nonnegative epoch number for filenames and metadata.
 SaveCheckpoint.save.optimizer|可选优化器，仅用于 ckpt。|Optional optimizer for ckpt only.

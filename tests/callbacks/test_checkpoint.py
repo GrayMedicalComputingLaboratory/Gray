@@ -5,6 +5,7 @@ import torch
 from torch.optim.swa_utils import SWALR, AveragedModel
 
 from grayai.callbacks import SaveCheckpoint
+from grayai.utils import load_weights
 
 
 def test_save_strategy_keyword(tmp_path):
@@ -16,7 +17,7 @@ def test_save_strategy_keyword(tmp_path):
 
 
 @pytest.mark.parametrize("save_strategy", ["best_last", "all"])
-@pytest.mark.parametrize("format", ["pt", "ckpt", "torchscript"])
+@pytest.mark.parametrize("format", ["pt", "pkl", "ckpt", "torchscript"])
 def test_files(tmp_path, save_strategy, format):
     saver = SaveCheckpoint(tmp_path, save_strategy=save_strategy, format=format)
     assert saver.mode == "max"
@@ -44,6 +45,15 @@ def test_files(tmp_path, save_strategy, format):
                 assert state["epoch"] == epoch
                 state = state["model"]
             assert state["weight"].item() == epoch
+
+
+def test_pkl_round_trip(tmp_path):
+    model = torch.nn.Linear(2, 1)
+    saver = SaveCheckpoint(tmp_path, format="pkl")
+    paths = saver.save(model, epoch=1, score=0.9)
+    restored = torch.nn.Linear(2, 1)
+    load_weights(restored, paths["best"])
+    torch.testing.assert_close(restored.state_dict(), model.state_dict())
 
 
 @pytest.mark.parametrize("save_strategy", ["best_last", "all"])

@@ -14,7 +14,6 @@
 
 <p align="center">
   <a href="https://github.com/jermmy19998/pytorch_hydra_template">参考模板</a> &nbsp;
-  <a href="https://hydra.cc/"><img alt="Hydra 1.4 RC" src="https://img.shields.io/badge/Config-Hydra_1.4_RC-89B8CD"></a>
   <a href="https://github.com/jermmy19998/pytorch_hydra_template/blob/main/.pre-commit-config.yaml"><img alt="pre-commit enabled" src="https://img.shields.io/badge/pre--commit-enabled-FAB040?logo=pre-commit"></a>
   <a href="https://github.com/jermmy19998/pytorch_hydra_template/blob/main/LICENSE"><img alt="MIT" src="https://img.shields.io/badge/License-MIT-green"></a>
 </p>
@@ -73,7 +72,7 @@ assert mask.shape == image.shape
 
 每次优化器成功更新参数后调用 `ema.step()`，每轮结束时调用 `swa.step(epoch)`。两者可独立使用。要恢复训练，可用 `format="ckpt"` 保存训练模型，并按需向 `save()` 传入 `ema_model=ema` 或 `swa_model=swa`，也可以同时传入两者。
 
-`SaveCheckpoint` 默认保留 `best.pt` 和 `last.pt`，使用 `save_strategy="all"` 可额外保留每轮权重。
+`SaveCheckpoint` 默认保留 `best.pt` 和 `last.pt`。设置 `format="pkl"` 后，权重保存为 `best.pkl` 和 `last.pkl`，内容仍为 PyTorch 的 `state_dict`。使用 `save_strategy="all"` 可额外保留每轮权重。
 
 ## 收集折外预测（OOF）
 

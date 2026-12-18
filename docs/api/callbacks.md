@@ -161,13 +161,15 @@ RichModelSummary(max_depth=1).show(model)  # 36 + 10 = 46
 from tempfile import TemporaryDirectory
 import torch
 from grayai.callbacks import SaveCheckpoint
+from grayai.utils import load_weights
 
 model = torch.nn.Linear(8, 2)
 with TemporaryDirectory() as folder:
-    saver = SaveCheckpoint(folder, save_strategy="best_last", format="pt")
+    saver = SaveCheckpoint(folder, save_strategy="best_last", format="pkl")
     saver.save(model, epoch=1, score=0.31)
     paths = saver.save(model, epoch=2, score=0.42)
-    print(saver.best_epoch, paths["last"].name)  # 2 last.pt
+    print(saver.best_epoch, paths["last"].name)  # 2 last.pkl
+    load_weights(model, paths["best"])
 ```
 
 ::: grayai.callbacks.SwanLabLogger
