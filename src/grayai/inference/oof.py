@@ -293,12 +293,12 @@ def _show(report: _Report) -> None:
         from rich import get_console
         from rich.table import Table
     except ImportError:
-        print("OOF | " + " | ".join(report.headers))
+        print("📊 OOF | " + " | ".join(report.headers))
         for row in report.rows + report.stats:
             print("    | " + " | ".join(display(row)))
         print(f"Total validation samples: {report.total}")
         return
-    table = Table(title="OOF", header_style="bold bright_cyan")
+    table = Table(title="📊 OOF", header_style="bold bright_cyan")
     for header in report.headers:
         table.add_column(header, justify="left" if header == "Fold" else "right")
     for row in report.rows:

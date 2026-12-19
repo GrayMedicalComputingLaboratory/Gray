@@ -46,7 +46,7 @@ def test_color_and_types(tmp_path, monkeypatch, capsys):
     finally:
         job.close()
     plain = job_path.read_text(encoding="utf-8")
-    assert plain.count("CONFIG") == 3 and "max_tokens" in plain
+    assert plain.count("🧾 CONFIG") == 3 and "max_tokens" in plain
     assert "hidden" not in plain and "\x1b" not in plain
     raw = capsys.readouterr().out
     assert "\x1b[" in raw
@@ -68,7 +68,7 @@ def test_config_yaml_layout(tmp_path, capsys):
     path.write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
     load_config(config)
     load_config(path)
-    expected = """CONFIG
+    expected = """🧾 CONFIG
 ├── data
 │   └── batch_size: 128
 │       columns:

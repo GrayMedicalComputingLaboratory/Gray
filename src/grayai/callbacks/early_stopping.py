@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import math
 from collections.abc import Mapping
 from typing import Any, Literal
@@ -74,6 +75,8 @@ class EarlyStopping:
     def step(self, value: float) -> bool:
         """Record one metric value and report whether training should stop.
 
+        Log the stop notification once when patience is exceeded.
+
         Args:
             value: Finite validation metric for the current step.
 
@@ -102,6 +105,7 @@ class EarlyStopping:
             self.num_bad_steps += 1
             if self.num_bad_steps > self.patience:
                 self.stopped = True
+                logging.getLogger(__name__).warning("⛔️ Early stopping triggered")
         return self.stopped
 
     def state_dict(self) -> dict[str, Any]:

@@ -43,6 +43,7 @@ def test_predictions_only_and_reset(tmp_path, capsys):
     assert path.read_text().splitlines() == ["fold,pred_0,pred_1", "0,0.25,0.75", "0,0.5,0.5"]
     result = oof.compute()
     out = capsys.readouterr().out
+    assert "📊 OOF" in out
     assert "Validation" in out and "Total" in out and "2" in out
     assert result.targets is None and result.ids is None
     oof.reset()
@@ -70,6 +71,7 @@ def test_plain_summary(monkeypatch, capsys):
     oof.update(2, torch.ones(1))
     assert oof.compute().folds.tolist() == [2, 1, 2]
     out = capsys.readouterr().out
+    assert out.startswith("📊 OOF | ")
     assert "1 | 1 | 0.7000 | 0.5000" in out and "2 | 2 | 0.9000 | 0.1000" in out
     assert "Mean |  | 0.8000 | 0.3000" in out and "Std |  | 0.1000 | 0.2000" in out
     assert "Total validation samples: 3" in out

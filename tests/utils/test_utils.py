@@ -21,7 +21,7 @@ def test_default_env(tmp_path, monkeypatch, caplog):
         assert activate_env() == 0
     assert os.environ["GRAYAI_TEST_A"] == "value #1"
     assert os.environ["GRAYAI_TEST_B"] == "existing"
-    assert "✅ .env | loaded 1 | kept 1 existing" in caplog.text
+    assert "🌎 .env | loaded 1 | kept 1 existing" in caplog.text
     assert "GRAYAI_TEST" not in caplog.text and "value #1" not in caplog.text
 
 
@@ -57,5 +57,5 @@ def test_no_logging_configuration(tmp_path):
         encoding="utf-8",
         check=True,
     )
-    assert result.stderr.count("✅") == 1
+    assert result.stderr.count("🌎") == 1
     assert "demo" not in result.stderr

@@ -51,5 +51,5 @@ def activate_env(
         os.environ[name] = value
         loaded += 1
 
-    logger.info("✅ %s | loaded %d | kept %d existing", source.name, loaded, skipped)
+    logger.info("🌎 %s | loaded %d | kept %d existing", source.name, loaded, skipped)
     return loaded

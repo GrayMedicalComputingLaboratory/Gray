@@ -62,6 +62,7 @@ def test_model_summary_job_log(tmp_path, monkeypatch, legacy_windows):
     assert "\x1b[" in terminal
     plain = path.read_text(encoding="utf-8")
     assert plain == re.sub(r"\x1b\[[0-9;]*m", "", terminal)
+    assert "🧠 Model Summary" in plain
     assert plain.count("Total") == 1 and re.search(r"Total.*10", plain)
 
 
@@ -81,11 +82,11 @@ def test_epoch_summary_and_checkpoint():
         bar.record("train", {"loss": 0.1})
         bar.end_epoch(1)
     assert console.file.getvalue().splitlines() == [
-        "Fold 0 | Epoch 01/05 | Train loss=0.1235 | Valid loss=0.2000 dice=0.8750"
+        "📈 Fold 0 | Epoch 01/05 | Train loss=0.1235 | Valid loss=0.2000 dice=0.8750"
         " | lr=0.001 | 2.3s | 🏆 Best",
         "💾 Fold 0 | Best checkpoint: models/[best].pt",
         "📊 Fold 0 | TEST | dice=0.8600",
-        "Fold 0 | Epoch 02/05 | Train loss=0.1000 | lr=0.0005 | 1.0s |",
+        "📈 Fold 0 | Epoch 02/05 | Train loss=0.1000 | lr=0.0005 | 1.0s |",
     ]
 
 

@@ -2,6 +2,11 @@
 
 <!-- towncrier release notes start -->
 
+## 0.13.2
+
+- Mark configuration trees with 🧾, environment loads with 🌎, model summaries with 🧠, epoch summaries with 📈 and OOF reports with 📊. CSV columns and values stay unchanged.
+- Log ⛔️ once when early stopping triggers. Resetting the callback enables the next notification.
+
 ## 0.13.1
 
 - Use `SaveCheckpoint(directory="outputs", format="pkl")` to write `best.pkl` and `last.pkl`. Set `save_strategy="all"` to keep each epoch too. Both `.pkl` and `.pt` store the PyTorch state dict with `torch.save` and work with `grayai.utils.load_weights`. The default remains `.pt`.

@@ -36,6 +36,20 @@ def test_stop():
             cb.load_state_dict({**cb.state_dict(), k: v})
 
 
+def test_early_stop_notice(caplog):
+    cb = c.EarlyStopping(patience=1)
+    for _ in range(2):
+        assert not cb.step(1.0)
+        assert not cb.step(1.0)
+        assert not caplog.messages
+        assert cb.step(1.0)
+        assert caplog.messages == ["⛔️ Early stopping triggered"]
+        caplog.clear()
+        assert cb.step(1.0)
+        assert not caplog.messages
+        cb.reset()
+
+
 def test_timer():
     t = c.Timer(iter([1.0, 2.0]).__next__)
     with pytest.raises(RuntimeError):

@@ -285,7 +285,7 @@ def load_config(config: Mapping[str, Any] | Namespace | str | Path) -> None:
     from rich.text import Text
     from rich.tree import Tree
 
-    tree = Tree(Text("CONFIG", style="bold bright_magenta"), guide_style="dim")
+    tree = Tree(Text("🧾 CONFIG", style="bold bright_magenta"), guide_style="dim")
     if isinstance(config, Namespace):
         config = vars(config)
     if not isinstance(config, Mapping):
@@ -560,7 +560,7 @@ class ProgressBar:
         self.close()
         if not self.enabled:
             return
-        parts = [self._text.assemble(self._prefix, (self._epoch, "bold bright_blue"))]
+        parts = [self._text.assemble("📈 ", self._prefix, (self._epoch, "bold bright_blue"))]
         parts.extend(self._results[k] for k in ("train", "val") if k in self._results)
         parts.extend(
             [self._text(f"lr={self._lr:g}", style="bright_cyan"), self._text(f"{seconds:.1f}s")]
@@ -614,7 +614,9 @@ class RichModelSummary:
             configured job log.
         """
         console = self.console if self.console is not None else import_module("rich").get_console()
-        table = import_module("rich.table").Table(header_style="bold bright_cyan")
+        table = import_module("rich.table").Table(
+            title="🧠 Model Summary", header_style="bold bright_cyan"
+        )
         text = import_module("rich.text").Text
         table.add_column("Layer")
         table.add_column("Type")
