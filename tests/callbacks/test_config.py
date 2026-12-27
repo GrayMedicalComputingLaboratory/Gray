@@ -5,12 +5,7 @@ import re
 import pytest
 import yaml
 
-from grayai.callback import load_config
-from grayai.callbacks import logging as callback_logging
-
-
-def test_config_export():
-    assert load_config is callback_logging.load_config
+from grayai.callbacks import print_config
 
 
 def test_config_folder_and_redaction(tmp_path, capsys):
@@ -20,7 +15,7 @@ def test_config_folder_and_redaction(tmp_path, capsys):
     (tmp_path / "skip.py").write_text("raise AssertionError")
     (tmp_path / "secrets.yaml").write_text("password: hidden")
     (tmp_path / ".private.yml").write_text("name: hidden")
-    assert load_config(tmp_path) is None
+    assert print_config(tmp_path) is None
     text = capsys.readouterr().out
     for expected in ["model/resnet.yaml", "train.json", "lr: 0.01", "depth: 50", "blocks", "***"]:
         assert expected in text
@@ -40,9 +35,9 @@ def test_color_and_types(tmp_path, monkeypatch, capsys):
     try:
         job.name = "file"
         monkeypatch.setattr(logging.getLogger(), "handlers", [job])
-        load_config(path)
-        load_config(config)
-        load_config(argparse.Namespace(amp=True))
+        print_config(path)
+        print_config(config)
+        print_config(argparse.Namespace(amp=True))
     finally:
         job.close()
     plain = job_path.read_text(encoding="utf-8")
@@ -66,8 +61,8 @@ def test_config_yaml_layout(tmp_path, capsys):
     }
     path = tmp_path / "train.yaml"
     path.write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
-    load_config(config)
-    load_config(path)
+    print_config(config)
+    print_config(path)
     expected = """🧾 CONFIG
 ├── data
 │   └── batch_size: 128
@@ -90,15 +85,15 @@ def test_config_yaml_layout(tmp_path, capsys):
 
 def test_config_rejects_bad_inputs(tmp_path):
     with pytest.raises(ValueError):
-        load_config(tmp_path)
+        print_config(tmp_path)
     bad = tmp_path / "weights.pt"
     bad.touch()
     with pytest.raises(ValueError):
-        load_config(bad)
+        print_config(bad)
     path = tmp_path / "cfg.yaml"
     path.write_text("!!python/object:dummy {}")
     with pytest.raises(yaml.YAMLError):
-        load_config(path)
+        print_config(path)
     path.write_text("&a [*a]")
     with pytest.raises(ValueError, match="Circular"):
-        load_config(path)
+        print_config(path)

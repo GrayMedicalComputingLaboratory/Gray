@@ -4,8 +4,7 @@ import pytest
 import torch
 from torch.optim.swa_utils import SWALR, AveragedModel
 
-from grayai.callbacks import SaveCheckpoint
-from grayai.utils import load_weights
+from grayai.checkpoint import SaveCheckpoint, load_weights
 
 
 def test_save_strategy_keyword(tmp_path):

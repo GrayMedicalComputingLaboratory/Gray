@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from torch import nn
-from torch.optim.swa_utils import AveragedModel, get_ema_multi_avg_fn
+if TYPE_CHECKING:
+    from torch import nn
 
 
 class EMA:
@@ -18,6 +18,8 @@ class EMA:
     """
 
     def __init__(self, model: nn.Module, decay: float = 0.999) -> None:
+        from torch.optim.swa_utils import AveragedModel, get_ema_multi_avg_fn
+
         if isinstance(decay, bool) or not 0 <= decay < 1:
             raise ValueError("decay must be in [0, 1)")
         self.model = model

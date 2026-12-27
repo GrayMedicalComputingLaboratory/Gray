@@ -1,8 +1,8 @@
 import pytest
 import torch
 
-from grayai import callbacks as c
 from grayai import inference as i
+from grayai.checkpoint import SaveCheckpoint
 
 x = torch.ones(2)
 
@@ -10,11 +10,11 @@ x = torch.ones(2)
 @pytest.mark.parametrize(
     "operation",
     [
-        lambda: c.SaveCheckpoint(".", save_strategy="keep"),
-        lambda: c.SaveCheckpoint(".", format="unknown"),
-        lambda: c.SaveCheckpoint(".", mode="up"),
-        lambda: c.SaveCheckpoint(".").save(torch.nn.Identity(), epoch=1, score=float("nan")),
-        lambda: c.SaveCheckpoint(".").load_state_dict(
+        lambda: SaveCheckpoint(".", save_strategy="keep"),
+        lambda: SaveCheckpoint(".", format="unknown"),
+        lambda: SaveCheckpoint(".", mode="up"),
+        lambda: SaveCheckpoint(".").save(torch.nn.Identity(), epoch=1, score=float("nan")),
+        lambda: SaveCheckpoint(".").load_state_dict(
             {"mode": "min", "best_score": 0.2, "best_epoch": 0}
         ),
         lambda: i.ModelEnsemble([]),

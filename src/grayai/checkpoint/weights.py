@@ -4,11 +4,19 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Protocol
 
 if TYPE_CHECKING:
     import torch
     from torch import nn
+
+    from .save import SaveCheckpoint
+
+
+class StateTarget(Protocol):
+    """A component that can restore its own saved state."""
+
+    def load_state_dict(self, state: dict[str, Any], /) -> object: ...
 
 
 def _read(source: str | Path | Mapping[str, Any]) -> Mapping[str, Any]:
@@ -92,11 +100,11 @@ def resume_training(
     source: str | Path | Mapping[str, Any],
     *,
     optimizer: torch.optim.Optimizer | None = None,
-    scheduler: Any = None,
-    scaler: Any = None,
-    ema_model: Any = None,
-    swa_model: Any = None,
-    checkpoint: Any = None,
+    scheduler: StateTarget | None = None,
+    scaler: StateTarget | None = None,
+    ema_model: StateTarget | None = None,
+    swa_model: StateTarget | None = None,
+    checkpoint: SaveCheckpoint | None = None,
 ) -> int:
     """Restore a GrayAI training checkpoint into initialized objects.
 
@@ -108,7 +116,7 @@ def resume_training(
         scaler: Mixed precision gradient scaler to restore.
         ema_model: EMA callback or averaged model of the same kind used when saving.
         swa_model: SWA callback or averaged model of the same kind used when saving.
-        checkpoint: SaveCheckpoint with the same mode to restore best score and epoch.
+        checkpoint: SaveCheckpoint with the same mode and min_delta to restore best score and epoch.
 
     Returns:
         The next epoch number (saved epoch plus one). Only supplied objects are
@@ -133,10 +141,8 @@ def resume_training(
     for key, obj in components.items():
         if obj is not None and not isinstance(state.get(key), Mapping):
             raise ValueError(f"checkpoint lacks {key} state")
-    if checkpoint is not None and (
-        not {"mode", "best_score", "best_epoch"} <= state.keys() or checkpoint.mode != state["mode"]
-    ):
-        raise ValueError("missing best state or incompatible checkpoint mode")
+    if checkpoint is not None:
+        checkpoint._parse_best(state)
     load_weights(model, state["model"])
     for key, obj in components.items():
         if obj is not None:

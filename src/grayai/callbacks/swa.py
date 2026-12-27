@@ -4,11 +4,18 @@ from __future__ import annotations
 
 import math
 from collections.abc import Iterable
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-import torch
-from torch import nn
-from torch.optim.swa_utils import SWALR, AveragedModel, update_bn
+if TYPE_CHECKING:
+    import torch
+    from torch import nn
+    from torch.optim.swa_utils import AveragedModel
+
+
+def _averaged_model(model: nn.Module) -> AveragedModel:
+    from torch.optim.swa_utils import AveragedModel
+
+    return AveragedModel(model)
 
 
 class SWA:
@@ -31,6 +38,8 @@ class SWA:
         swa_lr: float,
         anneal_epochs: int = 10,
     ) -> None:
+        from torch.optim.swa_utils import SWALR
+
         for name, value in (("start_epoch", start_epoch), ("anneal_epochs", anneal_epochs)):
             if isinstance(value, bool) or not isinstance(value, int) or value < 0:
                 raise ValueError(f"{name} must be a nonnegative integer")
@@ -61,7 +70,7 @@ class SWA:
             raise ValueError("epoch must be a nonnegative, strictly increasing integer")
         if epoch >= self.start_epoch:
             if self.swa_model is None:
-                self.swa_model = AveragedModel(self.model)
+                self.swa_model = _averaged_model(self.model)
             self.swa_model.update_parameters(self.model)
             self.scheduler.step()
         self.last_epoch = epoch
@@ -80,6 +89,10 @@ class SWA:
         Returns:
             The underlying averaged module in evaluation mode, with ordinary state_dict keys.
         """
+        import torch
+        from torch import nn
+        from torch.optim.swa_utils import update_bn
+
         if self.swa_model is None:
             raise RuntimeError("SWA has not started yet")
         averaged = self.swa_model.module
@@ -132,7 +145,7 @@ class SWA:
         if (state["model"] is not None) != active or not isinstance(state["scheduler"], dict):
             raise ValueError("inconsistent SWA state")
         if active:
-            self.swa_model = AveragedModel(self.model)
+            self.swa_model = _averaged_model(self.model)
             self.swa_model.load_state_dict(state["model"])
         else:
             self.swa_model = None

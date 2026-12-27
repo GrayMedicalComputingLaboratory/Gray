@@ -25,6 +25,8 @@ nav:
   - Getting started: getting_started/install.md
   - API:
       - callbacks: api/callbacks.md
+      - checkpoint: api/checkpoint.md
+      - evaluation: api/evaluation.md
       - inference: api/inference.md
       - utils: api/utils.md
       - dicom: api/dicom.md

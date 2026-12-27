@@ -37,7 +37,7 @@ def test_stop():
 
 
 def test_early_stop_notice(caplog):
-    cb = c.EarlyStopping(patience=1)
+    cb = c.EarlyStopping(patience=1, mode="min")
     for _ in range(2):
         assert not cb.step(1.0)
         assert not cb.step(1.0)

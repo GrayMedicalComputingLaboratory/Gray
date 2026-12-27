@@ -2,7 +2,8 @@ import pytest
 import torch
 from torch import nn
 
-from grayai.callbacks import SWA, SaveCheckpoint
+from grayai.callbacks import SWA
+from grayai.checkpoint import SaveCheckpoint
 
 
 def setup_run():

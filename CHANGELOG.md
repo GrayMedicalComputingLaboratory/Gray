@@ -2,6 +2,12 @@
 
 <!-- towncrier release notes start -->
 
+## 0.14.0
+
+- **Breaking changes** — Import `OOF` from `grayai.evaluation`, seed helpers from `grayai.utils`, and `SaveCheckpoint`, `load_weights` and `resume_training` from `grayai.checkpoint`. Use `ProgressBar` and `print_config` from `grayai.callbacks`. The old imports have been removed.
+- Early stopping and checkpoint selection now default to `mode="max"` and require improvement beyond `min_delta`. For loss, set `mode="min"` explicitly. Both accept single-element tensors. Progress displays the supplied epoch number.
+- Split logging from terminal displays, defer heavy imports and allow checkpoint components with compatible state methods. Update the bilingual API reference.
+
 ## 0.13.2
 
 - Mark configuration trees with 🧾, environment loads with 🌎, model summaries with 🧠, epoch summaries with 📈 and OOF reports with 📊. CSV columns and values stay unchanged.

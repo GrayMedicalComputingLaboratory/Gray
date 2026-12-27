@@ -1,8 +1,8 @@
 import pytest
 import torch
 
-from grayai.callbacks import EMA, SWA, SaveCheckpoint
-from grayai.utils import load_weights, resume_training
+from grayai.callbacks import EMA, SWA
+from grayai.checkpoint import SaveCheckpoint, load_weights, resume_training
 
 
 @pytest.mark.parametrize("wrapper", ["model", "state_dict", "model_state_dict"])
@@ -84,3 +84,39 @@ def test_resume_missing_state(tmp_path):
     with pytest.raises(ValueError, match="mode"):
         resume_training(model, state, checkpoint=SaveCheckpoint(tmp_path))
     assert resume_training(model, state) == 4
+
+
+def test_custom_component_round_trip(tmp_path):
+    class Average:
+        def __init__(self, value):
+            self.value = value
+
+        def state_dict(self):
+            return {"value": self.value}
+
+        def load_state_dict(self, state):
+            self.value = state["value"]
+
+    model = torch.nn.Linear(1, 1)
+    saver = SaveCheckpoint(tmp_path, format="ckpt")
+    paths = saver.save(model, epoch=1, score=0.8, ema_model=Average(12), swa_model=Average(23))
+    ema, swa = Average(0), Average(0)
+    resume_training(model, paths["last"], ema_model=ema, swa_model=swa)
+    assert (ema.value, swa.value) == (12, 23)
+
+
+def test_invalid_best_state_leaves_model_untouched(tmp_path):
+    model = torch.nn.Linear(1, 1, bias=False)
+    before = model.weight.detach().clone()
+    saver = SaveCheckpoint(tmp_path)
+    state = {
+        **saver.state_dict(),
+        "model": {"weight": before + 1},
+        "epoch": 1,
+        "best_score": 0.8,
+        "best_epoch": -1,
+    }
+    with pytest.raises(ValueError, match="epoch"):
+        resume_training(model, state, checkpoint=saver)
+    torch.testing.assert_close(before, model.weight)
+    assert saver.best_score is None

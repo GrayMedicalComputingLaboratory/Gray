@@ -1,5 +1,43 @@
 # grayai.utils
 
+::: grayai.utils.seed_everything
+    options:
+      show_root_heading: true
+      show_source: false
+      inherited_members: false
+      members: false
+
+```python
+import torch
+from grayai.utils import seed_everything
+
+rng = seed_everything(42)
+order = torch.randperm(8, generator=rng)
+again = torch.randperm(8, generator=seed_everything(42))
+assert torch.equal(order, again)
+print(order.tolist())
+```
+
+::: grayai.utils.seed_worker
+    options:
+      show_root_heading: true
+      show_source: false
+      inherited_members: false
+      members: false
+
+```python
+from torch.utils.data import DataLoader
+from grayai.utils import seed_everything, seed_worker
+
+if __name__ == "__main__":
+    loader = DataLoader(
+        range(12), batch_size=4, shuffle=True, num_workers=2,
+        generator=seed_everything(42), worker_init_fn=seed_worker,
+    )
+    for batch in loader:
+        print(batch.tolist())
+```
+
 ::: grayai.utils.activate_env
     options:
       show_root_heading: true
@@ -54,50 +92,6 @@ parser.add_argument("--epochs", type=int, default=20)
 args = resolve_jupyter_args(parser)
 print(args.epochs)
 assert resolve_jupyter_args(parser, ["--epochs", "5"]).epochs == 5
-```
-
-::: grayai.utils.load_weights
-    options:
-      show_root_heading: true
-      show_source: false
-      inherited_members: false
-      members: false
-
-```python
-import torch
-from grayai.utils import load_weights
-
-model = torch.nn.Linear(3, 2)
-weights = torch.nn.Linear(3, 2).state_dict()
-report = load_weights(model, {"state_dict": weights})
-assert not any(report.values())
-torch.testing.assert_close(model.weight, weights["weight"])
-```
-
-::: grayai.utils.resume_training
-    options:
-      show_root_heading: true
-      show_source: false
-      inherited_members: false
-      members: false
-
-```python
-from tempfile import TemporaryDirectory
-import torch
-from grayai.callbacks import SaveCheckpoint
-from grayai.utils import resume_training
-
-with TemporaryDirectory() as run:
-    model = torch.nn.Linear(3, 2)
-    optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
-    saver = SaveCheckpoint(run, format="ckpt")
-    paths = saver.save(model, epoch=4, score=0.8, optimizer=optimizer)
-
-    restored = torch.nn.Linear(3, 2)
-    opt = torch.optim.Adam(restored.parameters())
-    saver = SaveCheckpoint(run, format="ckpt")
-    start = resume_training(restored, paths["last"], optimizer=opt, checkpoint=saver)
-    assert start == 5 and saver.best_score == 0.8
 ```
 
 ::: grayai.utils.get_environment_info

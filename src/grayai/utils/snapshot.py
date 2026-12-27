@@ -10,9 +10,10 @@ from io import StringIO
 from pathlib import Path
 from shutil import copy2
 from tempfile import TemporaryDirectory
+from typing import TYPE_CHECKING
 
-from rich.console import Console
-from rich.text import Text
+if TYPE_CHECKING:
+    from rich.text import Text
 
 _SOURCE = {
     ".json",
@@ -65,6 +66,8 @@ def _files(root: Path, exclude: Path) -> Iterator[Path]:
 
 
 def _report(content: Text) -> None:
+    from rich.console import Console
+
     logger = logging.getLogger("grayai.snapshot")
     if logger.hasHandlers() and logger.isEnabledFor(logging.INFO):
         buffer = StringIO()
@@ -111,6 +114,8 @@ def snapshot(source: str | Path, output_dir: str | Path) -> Path:
         if not count:
             raise ValueError(f"No supported project files in {root}")
         staged.rename(destination)
+
+    from rich.text import Text
 
     _report(
         Text.assemble(

@@ -14,10 +14,10 @@ predict_batches|按输入顺序逐批产出预测张量，每批保留原批大�
 blend ModelEnsemble.__call__|加权平均张量，保留对齐后预测的形状、类型、设备和分数空间。
 vote|形状为 labels.shape[1:] 的 int64 张量，每个位置取票数最多的类别。
 SaveCheckpoint.save|本次写入的路径字典。包含 last，成绩改善时包含 best，策略为 all 时还包含 epoch。
-SaveCheckpoint.state_dict|含 mode、best_score 和 best_epoch 的字典。
+SaveCheckpoint.state_dict|含 mode、min_delta、best_score 和 best_epoch 的字典。
 SaveCheckpoint.load_state_dict|无返回值。只恢复最佳分数与轮次，模型和优化器需分别恢复。
 RichModelSummary.show|无返回值。打印分层参数表和总参数量，同步到已配置的任务日志。
-load_config|无返回值。只在展示时遮蔽常见密钥字段。文件类型不受支持或目录中没有配置时引发 ValueError。
+print_config|无返回值。只在展示时遮蔽常见密钥字段。文件类型不受支持或目录中没有配置时引发 ValueError。
 ProgressBar.step|无返回值。启用时更新显示的计数。
 ProgressBar.close|无返回值。停止运行中的手动进度显示。
 ProgressBar.display|上下文内返回当前进度条。退出时恢复日志过滤器。

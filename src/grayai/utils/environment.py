@@ -7,8 +7,6 @@ import os
 from collections.abc import Iterable
 from pathlib import Path
 
-from dotenv import dotenv_values
-
 
 def activate_env(
     path: str | Path = ".env", *, keys: Iterable[str] | None = None, override: bool = False
@@ -38,6 +36,8 @@ def activate_env(
     if isinstance(keys, str):
         keys = [keys]
     selected = None if keys is None else set(keys)
+    from dotenv import dotenv_values
+
     with source.open(encoding="utf-8-sig") as stream:
         values = dotenv_values(stream=stream, interpolate=False)
 

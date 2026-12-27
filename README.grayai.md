@@ -28,11 +28,13 @@ Requires Python 3.10+ and PyTorch 2.6+.
 
 | Module | Use it for |
 | --- | --- |
-| `grayai.callbacks` | Seeding, EMA and SWA weight averaging, early stopping, checkpoints, configuration trees, logging and timing |
-| `grayai.inference` | Batch and streaming inference, out-of-fold (OOF) prediction collection, 2D / 2.5D / 3D TTA, blending and voting |
+| `grayai.callbacks` | EMA and SWA averaging, early stopping, configuration trees, logging, progress and timing |
+| `grayai.checkpoint` | Save and load weights and resume training |
+| `grayai.evaluation` | Out-of-fold (OOF) predictions and fold summaries |
+| `grayai.inference` | Batch and streaming inference, 2D / 2.5D / 3D TTA, blending and voting |
 | `grayai.dicom` | Windowing, HU, resampling, slicing, partial metadata redaction and NIfTI export (`dicom` extra) |
 | `grayai.wsi` | Thumbnails, MPP, patch streaming and CLAM-style heatmaps with Gaussian blur (`wsi` extra) |
-| `grayai.utils` | Project snapshots, argument parsing in scripts and Jupyter, and loading `.env` |
+| `grayai.utils` | Seeding, project snapshots, argument parsing in scripts and Jupyter, and loading `.env` |
 
 ## Installation
 
@@ -42,12 +44,10 @@ pip install grayai
 
 ## Training progress
 
-`progress_bar` is an alias for `grayai.callbacks.ProgressBar` and accepts the same arguments.
-
 ```python
-from grayai.callback import progress_bar
+from grayai.callbacks import ProgressBar
 
-bar = progress_bar(total=3)
+bar = ProgressBar(total=3)
 for step in range(1, 4):
     bar.step(step)
 bar.close()
@@ -59,7 +59,7 @@ This example uses sigmoid as a pixelwise predictor. When using your own model, c
 
 ```python
 import torch
-from grayai import seed_everything
+from grayai.utils import seed_everything
 from grayai.inference import TTA
 
 generator = seed_everything(42)
@@ -72,11 +72,11 @@ assert mask.shape == image.shape
 
 Call `ema.step()` after each successful optimizer update and `swa.step(epoch)` at the end of each epoch. You can use either independently. To resume training, use `format="ckpt"` and pass the training model to `save()` along with `ema_model=ema`, `swa_model=swa`, or both.
 
-`SaveCheckpoint` keeps `best.pt` and `last.pt` by default. Use `format="pkl"` to save the same PyTorch state dict as `best.pkl` and `last.pkl`. Choose `save_strategy="all"` to also keep each epoch.
+Import `SaveCheckpoint`, `load_weights` and `resume_training` from `grayai.checkpoint`. `SaveCheckpoint` keeps `best.pt` and `last.pt` by default. Use `format="pkl"` to save the same PyTorch state dict as `best.pkl` and `last.pkl`. Choose `save_strategy="all"` to also keep each epoch.
 
 ## Collect out-of-fold predictions
 
-Before the fold loop, import `OOF` from `grayai.inference` and create one instance with `oof = OOF(output_dir="outputs", summary=True)`. After loading each fold’s best checkpoint, reuse the validation outputs.
+Before the fold loop, import `OOF` from `grayai.evaluation` and create one instance with `oof = OOF(output_dir="outputs", summary=True)`. After loading each fold’s best checkpoint, reuse the validation outputs.
 
 ```python
 score, loss, logits, targets = valid_one_epoch(model, valid_loader)
@@ -91,20 +91,38 @@ Run this from your project root. Scripts read command-line arguments and Jupyter
 
 ```python
 import argparse
-from grayai.callbacks import load_config
+from grayai.callbacks import print_config
 from grayai.utils import resolve_jupyter_args, snapshot
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--epochs", type=int, default=20)
 args = resolve_jupyter_args(parser)
-load_config(args)
+print_config(args)
 saved = snapshot(".", "outputs")
 ```
 
-Use `load_config("config")` to display JSON and YAML files recursively. Snapshots go to `outputs/snapshot` with numbered directories on repeat runs. Logs mask common credential fields. Snapshots preserve file contents, so review configs and notebook outputs before sharing.
+Use `print_config("config")` to display JSON and YAML files recursively. Snapshots go to `outputs/snapshot` with numbered directories on repeat runs. Logs mask common credential fields. Snapshots preserve file contents, so review configs and notebook outputs before sharing.
 
 ## Training recovery and runtime details
 
-Use `grayai.utils.load_weights(model, "best.pt")` to load weights. For training recovery, save the model and required components with `SaveCheckpoint(directory="outputs", format="ckpt")`. Call `resume_training(model, "outputs/last.ckpt", optimizer=optimizer, checkpoint=saver)` to get the next epoch. Only supplied components are restored.
+Use `grayai.checkpoint.load_weights(model, "best.pt")` to load weights. For training recovery, save the model and required components with `SaveCheckpoint(directory="outputs", format="ckpt")`. Call `resume_training(model, "outputs/last.ckpt", optimizer=optimizer, checkpoint=saver)` to get the next epoch. Only supplied components are restored.
 
 Inspect the runtime with `get_environment_info()` or write `metadata.json` with `save_metadata("outputs")`. Normalize an image with `grayai.dicom.normalize_intensity(image, method="zscore")`, or select `minmax` or `percentile`.
+
+## When to call each method
+
+| Method | When to call it | Effect |
+| --- | --- | --- |
+| `ema.step()` | After each successful optimizer update | Update the exponential average. |
+| `swa.step(epoch)` | After the last optimizer update of each epoch | Update the average and SWALR from `start_epoch`. |
+| `bar.record(stage, scores)` | After training or validation | Collect values for `bar.end_epoch()`. Other stages print immediately. |
+| `saver.save(model, epoch=epoch, score=score)` | After validation, before breaking the loop | Write the latest checkpoint and update the best on improvement. |
+| `stop.step(score)` | Once per validation | Return whether to stop. Patience counts validation checks. |
+| `oof.update(fold, preds, targets)` | Per validation batch | Append CPU copies in memory. Use `oof.save(path)` to export predictions. |
+| `oof(fold, logits, targets, score=score, loss=loss)` | Once per fold after reloading the best model | Replace that fold and write both CSV files. |
+
+Use the same `mode` and `min_delta` for `EarlyStopping` and `SaveCheckpoint`. Both default to `mode="max"` and `min_delta=0.0`. **If you monitored loss with the previous early stopping default, set `mode="min"` explicitly.** Both accept a finite number or a single-element tensor. Ties and changes exactly equal to the threshold do not count. When restoring older checkpoints, use `min_delta=0.0`.
+
+Pass the same epoch to the display, SWA and checkpoint. The display no longer adds one. Use `range(1, epochs + 1)` to start at 1. Passing 0 displays 00 and stores 0. Resuming returns the saved epoch plus one.
+
+Import `ProgressBar` and `print_config` from `grayai.callbacks`. `print_config` displays a configuration tree and returns `None`.

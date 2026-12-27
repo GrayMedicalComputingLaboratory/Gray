@@ -2,7 +2,8 @@ import pytest
 import torch
 from torch import nn
 
-from grayai.callbacks import EMA, SWA, SaveCheckpoint
+from grayai.callbacks import EMA, SWA
+from grayai.checkpoint import SaveCheckpoint
 
 
 def test_ema_uses_initial_weights_and_leaves_training_model_alone():

@@ -4,7 +4,7 @@ import csv
 import pytest
 import torch
 
-from grayai.inference import OOF
+from grayai.evaluation import OOF
 
 
 def test_collect_batches_and_save(tmp_path, capsys):

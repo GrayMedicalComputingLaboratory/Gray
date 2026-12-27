@@ -82,11 +82,11 @@ def test_epoch_summary_and_checkpoint():
         bar.record("train", {"loss": 0.1})
         bar.end_epoch(1)
     assert console.file.getvalue().splitlines() == [
-        "📈 Fold 0 | Epoch 01/05 | Train loss=0.1235 | Valid loss=0.2000 dice=0.8750"
+        "📈 Fold 0 | Epoch 00/05 | Train loss=0.1235 | Valid loss=0.2000 dice=0.8750"
         " | lr=0.001 | 2.3s | 🏆 Best",
         "💾 Fold 0 | Best checkpoint: models/[best].pt",
         "📊 Fold 0 | TEST | dice=0.8600",
-        "📈 Fold 0 | Epoch 02/05 | Train loss=0.1000 | lr=0.0005 | 1.0s |",
+        "📈 Fold 0 | Epoch 01/05 | Train loss=0.1000 | lr=0.0005 | 1.0s |",
     ]
 
 
@@ -104,8 +104,8 @@ def test_live_styles_and_nested_validation():
         bar.end_epoch(3, best=True)
     raw = console.file.getvalue()
     plain = re.sub(r"\x1b\[[0-9;?]*[a-zA-Z]", "", raw)
-    assert "🚀 Fold 2 | Train Epoch 02/12" in plain
-    assert "🔍 Fold 2 | Valid Epoch 02/12" in plain
+    assert "🚀 Fold 2 | Train Epoch 01/12" in plain
+    assert "🔍 Fold 2 | Valid Epoch 01/12" in plain
     assert "2/2" in plain and "100%" in plain and "ETA" in plain
     for code, text in [(96, "Fold 2"), (94, "Epoch"), (91, "loss="), (92, "dice="), (93, "🏆")]:
         assert f"\x1b[1;{code}m{text}" in raw
@@ -166,7 +166,7 @@ def test_disabled_without_rich(monkeypatch, capsys):
     def unexpected_import(*args):
         pytest.fail("disabled progress must not import Rich")
 
-    monkeypatch.setattr("grayai.callbacks.logging.import_module", unexpected_import)
+    monkeypatch.setattr("grayai.callbacks.progress.import_module", unexpected_import)
     bar = ProgressBar(enabled=False)
     with bar.display():
         bar.begin_epoch(0, 1, 0.1)
@@ -187,19 +187,3 @@ def test_manual_progress():
     bar.close()
     bar.close()
     assert "3/3" in console.file.getvalue()
-
-
-def test_logging_exports():
-    from grayai.callbacks import RichModelSummary
-    from grayai.callbacks import logging as training_logs
-
-    assert training_logs.ProgressBar is ProgressBar
-    assert training_logs.RichModelSummary is RichModelSummary
-
-
-def test_progress_bar_alias():
-    from grayai.callback import progress_bar
-
-    assert progress_bar is ProgressBar
-    with progress_bar(total=2, enabled=False).display() as bar:
-        assert list(bar.wrap([1, 2], total=2, label="train")) == [1, 2]

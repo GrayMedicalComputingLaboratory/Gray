@@ -5,9 +5,10 @@ from __future__ import annotations
 import random
 from importlib import import_module
 from importlib.util import find_spec
+from typing import TYPE_CHECKING
 
-import torch
-import torch.distributed as dist
+if TYPE_CHECKING:
+    import torch
 
 
 def seed_everything(
@@ -37,6 +38,8 @@ def seed_everything(
         An independent CPU torch.Generator seeded with the effective seed, suitable for
         DataLoader(generator=...). The call also seeds process-wide generators.
     """
+    import torch
+
     if isinstance(seed, bool) or not isinstance(seed, int):
         raise TypeError("seed must be an integer")
     if not -(2**63) <= seed < 2**64:
@@ -45,8 +48,11 @@ def seed_everything(
         raise TypeError("deterministic must be a boolean or None")
     if not isinstance(rank_offset, bool):
         raise TypeError("rank_offset must be a boolean")
-    if rank_offset and dist.is_available() and dist.is_initialized():
-        seed = (seed + dist.get_rank()) % 2**64
+    if rank_offset:
+        import torch.distributed as dist
+
+        if dist.is_available() and dist.is_initialized():
+            seed = (seed + dist.get_rank()) % 2**64
     if numpy is None:
         numpy = find_spec("numpy") is not None
     elif not isinstance(numpy, bool):
@@ -75,6 +81,8 @@ def seed_worker(worker_id: int) -> None:
     Returns:
         None. Seeds the worker's Python and optional NumPy generators from torch.initial_seed().
     """
+    import torch
+
     seed = torch.initial_seed()
     random.seed(seed)
     if find_spec("numpy") is not None:

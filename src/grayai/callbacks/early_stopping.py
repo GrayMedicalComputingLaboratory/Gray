@@ -5,7 +5,12 @@ from __future__ import annotations
 import logging
 import math
 from collections.abc import Mapping
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
+
+if TYPE_CHECKING:
+    from torch import Tensor
+
+from grayai._monitor import improved, metric_value, validate_monitor
 
 
 class EarlyStopping:
@@ -18,7 +23,7 @@ class EarlyStopping:
         patience: Number of consecutive non-improving steps tolerated after the
             best value. ``0`` stops on the first non-improving step.
         mode: ``"min"`` when lower values are better, or ``"max"`` when higher
-            values are better.
+            values are better (default).
         min_delta: Minimum absolute improvement required to reset patience.
             Must be non-negative.
 
@@ -31,7 +36,7 @@ class EarlyStopping:
     def __init__(
         self,
         patience: int = 5,
-        mode: Literal["min", "max"] = "min",
+        mode: Literal["min", "max"] = "max",
         min_delta: float = 0.0,
     ) -> None:
         """Initialize metric direction, patience, and improvement threshold.
@@ -50,15 +55,9 @@ class EarlyStopping:
             raise TypeError("patience must be an integer")
         if patience < 0:
             raise ValueError("patience must be non-negative")
-        if mode not in {"min", "max"}:
-            raise ValueError("mode must be 'min' or 'max'")
-        if isinstance(min_delta, bool) or not isinstance(min_delta, (int, float)):
-            raise TypeError("min_delta must be a number")
-        if not math.isfinite(float(min_delta)) or min_delta < 0:
-            raise ValueError("min_delta must be finite and non-negative")
+        self.min_delta = validate_monitor(mode, min_delta)
         self.patience = patience
-        self.mode = mode
-        self.min_delta = float(min_delta)
+        self.mode: Literal["min", "max"] = mode
         self.reset()
 
     def reset(self) -> None:
@@ -72,13 +71,13 @@ class EarlyStopping:
         self.num_bad_steps = 0
         self.stopped = False
 
-    def step(self, value: float) -> bool:
+    def step(self, value: float | Tensor) -> bool:
         """Record one metric value and report whether training should stop.
 
         Log the stop notification once when patience is exceeded.
 
         Args:
-            value: Finite validation metric for the current step.
+            value: Finite real number or single-element tensor for this validation.
 
         Returns:
             True when consecutive misses exceed patience, otherwise False.
@@ -88,16 +87,12 @@ class EarlyStopping:
             TypeError: If ``value`` is not numeric.
             ValueError: If ``value`` is NaN or infinite.
         """
-        if isinstance(value, bool) or not isinstance(value, (int, float)):
-            raise TypeError("value must be a number")
-        value = float(value)
-        if not math.isfinite(value):
-            raise ValueError("value must be finite")
+        value = metric_value(value, "value")
         if self.stopped:
             return True
 
         current_step = 0 if self.best_step is None else self.best_step + self.num_bad_steps + 1
-        if self._is_improvement(value):
+        if improved(value, self.best_value, self.mode, self.min_delta):
             self.best_value = value
             self.best_step = current_step
             self.num_bad_steps = 0
@@ -170,19 +165,3 @@ class EarlyStopping:
         self.best_step = best_step
         self.num_bad_steps = bad_steps
         self.stopped = stopped
-
-    def _is_improvement(self, value: float) -> bool:
-        """Compare one validated metric value with the current best value.
-
-        Args:
-            value: Finite numeric metric value for the current step.
-
-        Returns:
-            ``True`` when ``value`` improves by more than ``min_delta`` or no
-            best value has been recorded; otherwise ``False``.
-        """
-        if self.best_value is None:
-            return True
-        if self.mode == "min":
-            return value < self.best_value - self.min_delta
-        return value > self.best_value + self.min_delta

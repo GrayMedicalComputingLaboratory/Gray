@@ -1,4 +1,5 @@
 import logging
+from importlib import import_module
 from unittest.mock import patch
 
 import pytest
@@ -41,7 +42,9 @@ def test_empty_and_failed_capture(tmp_path):
     path.touch()
     with pytest.raises(NotADirectoryError):
         snapshot(path, tmp_path)
-    with patch("grayai.utils.snapshot.copy2", side_effect=OSError("disk full")):
+    with patch.object(
+        import_module("grayai.utils.snapshot"), "copy2", side_effect=OSError("disk full")
+    ):
         with pytest.raises(OSError, match="disk full"):
             snapshot(tmp_path, tmp_path)
     assert list(tmp_path.iterdir()) == [path]
